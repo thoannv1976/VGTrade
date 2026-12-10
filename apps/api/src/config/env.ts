@@ -12,6 +12,8 @@ export const EnvSchema = z.object({
   LIVE_MODE_ENABLED: BoolString,
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   FIREBASE_PROJECT_ID: z.string().min(1).default('demo-vgtrade'),
+  /** Defaults to <project>.appspot.com when unset. */
+  FIREBASE_STORAGE_BUCKET: z.string().min(3).optional(),
   CORS_ORIGINS: z
     .string()
     .default('http://localhost:3000')

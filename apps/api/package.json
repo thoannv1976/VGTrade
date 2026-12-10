@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src test",
     "test": "vitest run",
-    "test:int": "firebase emulators:exec --config ../../firebase.test.json --only auth,firestore --project demo-vgtrade \"vitest run -c vitest.int.config.ts\"",
+    "test:int": "firebase emulators:exec --config ../../firebase.test.json --only auth,firestore,storage --project demo-vgtrade \"vitest run -c vitest.int.config.ts\"",
     "seed:dev": "node dist/scripts/seed-dev.js"
   },
   "dependencies": {

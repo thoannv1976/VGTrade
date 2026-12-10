@@ -190,20 +190,81 @@ try {
   );
 
   // 6. three students ready to sign in (CEO, CMO, CFO of Vietnam Global Coffee)
+  const tokens: Record<string, string> = {};
   for (const [n, r] of [
     ['001', 'CEO'],
     ['002', 'CMO'],
     ['003', 'CFO'],
   ] as const) {
-    await account(`student${n}@example.test`, `Sinh viên ${n}`, `Student – ${r}`);
+    tokens[r] = await account(`student${n}@example.test`, `Sinh viên ${n}`, `Student – ${r}`);
   }
+  const ceo = tokens.CEO!;
+  const cmo = tokens.CMO!;
+
+  // 7. teams & companies from the import groups (phase 2)
+  const formed = await call<{ teamsCreated: number }>(
+    lecturer,
+    'POST',
+    `/classes/${cls.id}/teams/from-import`,
+  );
+  const mine = await call<{ memberships: { scopeType: string; companyId: string | null }[] }>(
+    ceo,
+    'GET',
+    '/me/memberships',
+  );
+  const companyId = mine.memberships.find((m) => m.scopeType === 'COMPANY')!.companyId!;
+
+  // 8. Vietnam Global Coffee completes founding steps 2–6 and submits its plan;
+  //    the lecturer approves it during the review session.
+  await call(ceo, 'PATCH', `/companies/${companyId}`, {
+    nameVi: 'Công ty Cà phê Toàn cầu Việt Nam (mô phỏng)',
+    slogan: 'From Vietnamese highlands to your cup',
+    industry: 'agri-coffee-tea',
+    mainProducts: 'Drip-bag coffee, roasted Robusta & Arabica beans, coffee gift sets',
+    introduction:
+      'A student training company exporting premium Vietnamese coffee from Lam Dong and Dak Lak to Asian markets.',
+    vision: 'Make Vietnamese specialty coffee a daily choice in Japanese and Singaporean homes.',
+    mission: 'Source traceable beans, roast fresh and deliver reliable export quality.',
+    coreValues: 'Quality · Traceability · Fair partnership',
+    address: 'Ho Chi Minh City, Vietnam (simulated)',
+    contactEmail: 'sales@vgc.example.test',
+    productionCapacity: '20,000 drip bags per month (simulated)',
+    targetMarkets: ['JP', 'SG'],
+    certifications: ['HACCP (declared)', 'Organic in progress (declared)'],
+    tradePolicies:
+      'MOQ 100 boxes · FOB Ho Chi Minh City · 30% deposit, 70% before shipment · samples available.',
+  });
+  await call(cmo, 'PUT', `/companies/${companyId}/plan`, {
+    valueProposition:
+      'Traceable single-origin Vietnamese coffee in convenient drip bags for busy professionals.',
+    customerSegments: 'Specialty coffee importers and online retailers in Japan and Singapore.',
+    channels: 'VGTrade storefront, RFQ responses, importer partnerships and trade fairs.',
+    customerRelationships: 'Account manager per importer, free samples, quarterly quality reports.',
+    revenueStreams: 'Wholesale cartons (MOQ 100) and private-label contracts for retailers.',
+    keyResources: 'Farm cooperatives, roasting partner, packaging line and brand assets.',
+    keyActivities: 'Sourcing, roasting, packaging, export documents and digital marketing.',
+    keyPartners: 'Lam Dong cooperatives, freight forwarder, inspection and certification bodies.',
+    costStructure: 'Green beans, roasting, packaging, logistics, marketing and certification fees.',
+    exportPlan:
+      'Q1: samples to 5 Tokyo importers (FOB HCMC). Q2: first container to Japan. Q3: Singapore retail launch.',
+  });
+  await call(cmo, 'PUT', `/companies/${companyId}/store`, {
+    template: 'modern',
+    theme: { primaryColor: '#4a2c1a', accentColor: '#c8102e' },
+    tagline: {
+      en: 'Premium Vietnamese coffee for the world',
+      vi: 'Cà phê Việt cao cấp cho thế giới',
+    },
+  });
+  await call(ceo, 'POST', `/companies/${companyId}/plan/submit`);
 
   const file = resolve(process.cwd(), '../../demo-accounts.local.txt');
   writeFileSync(
     file,
     [
       `# VGTrade demo accounts – LOCAL EMULATOR ONLY (${new Date().toISOString()})`,
-      `# Class ${code} (${cls.id}) – import: ${JSON.stringify(commit.summary)}`,
+      `# Class ${code} (${cls.id}) – import: ${JSON.stringify(commit.summary)} – teams: ${formed.teamsCreated}`,
+      '# Vietnam Global Coffee (student001–005) has submitted its plan – sign in as the lecturer to approve it.',
       '# Other imported students (student004…030) activate via /activate (emails appear in the Auth emulator).',
       ...credentials,
       '',

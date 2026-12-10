@@ -67,7 +67,15 @@ Giảng viên có thể điều chỉnh từng thành viên bằng `grantedPermi
 | B2B_BUYER                           | PLATFORM   | cart.manage, orders.place, rfq.create, reviews.create                                                                                                                                                                                                                                 |
 | LOGISTICS_PARTNER, AFFILIATE, GUEST | PLATFORM   | (chưa có quyền – bổ sung ở V2/V3)                                                                                                                                                                                                                                                     |
 
-## 4. Bảo đảm được kiểm thử
+## 4. Quy tắc quản lý thành viên công ty
+
+- Chức danh do **CEO** (`company.members.manage`) hoặc **giảng viên** phân công; công ty luôn phải còn ít nhất 1 CEO.
+- Quyền chi tiết (`grantedPermissions` / `revokedPermissions`) chỉ **giảng viên/quản trị lớp** (`class.manage`) chỉnh,
+  trong danh sách `ADJUSTABLE_COMPANY_PERMISSIONS`.
+- Người duyệt kế hoạch (`companies.approve`) không được là thành viên của chính công ty đó.
+- Gỡ sinh viên khỏi lớp ⇒ membership công ty bị thu hồi cùng lúc.
+
+## 5. Bảo đảm được kiểm thử
 
 `packages/permissions/src/index.test.ts` (19 test): cô lập công ty (T04, T22), cô lập trường (T05), giảng viên
 chỉ duyệt trong lớp mình, khóa tài khoản / thu hồi membership (T18), tách TRAINING/LIVE, quyền nhạy cảm ở LIVE,

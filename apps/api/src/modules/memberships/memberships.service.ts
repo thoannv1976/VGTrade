@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { allowedScopesForRole, can, type Permission } from '@vgtrade/permissions';
 import type { ResourceScope, Role, ScopeType } from '@vgtrade/types';
 import type { GrantMembershipInput } from '@vgtrade/validation';
+import { FieldValue } from 'firebase-admin/firestore';
 import type { AuthenticatedPrincipal } from '../../auth/auth.types.js';
 import { AuthorizationService } from '../../auth/authorization.service.js';
 import { Forbidden, Invalid, NotFound } from '../../common/errors.js';
@@ -191,8 +192,33 @@ export class MembershipsService {
       scope,
       details: { userId: m.userId, roles: m.roles },
     });
-    if (m.classId && m.roles.includes('STUDENT')) await this.tenancy.refreshStudentCount(m.classId);
+    if (m.classId && m.roles.includes('STUDENT')) {
+      await this.leaveTeam(m.classId, m.userId);
+      await this.tenancy.refreshStudentCount(m.classId);
+    }
     return withId(id, (await ref.get()).data());
+  }
+
+  /** A student removed from a class loses their company membership in that class too (T18). */
+  private async leaveTeam(classId: string, uid: string) {
+    const db = this.firebase.firestore;
+    const lockRef = db.collection('classTeamMembers').doc(`${classId}-${uid}`);
+    await db.runTransaction(async (tx) => {
+      const lock = await tx.get(lockRef);
+      if (!lock.exists) return;
+      const companyId = lock.get('companyId') as string;
+      const memRef = this.col.doc(membershipId('COMPANY', companyId, uid));
+      const mem = await tx.get(memRef);
+      tx.delete(lockRef);
+      if (mem.exists)
+        tx.update(memRef, { status: 'REVOKED', revokedAt: serverNow(), updatedAt: serverNow() });
+      tx.update(db.collection('teams').doc(lock.get('teamId') as string), {
+        memberCount: FieldValue.increment(-1),
+      });
+      tx.update(db.collection('companies').doc(companyId), {
+        memberCount: FieldValue.increment(-1),
+      });
+    });
   }
 
   async listClassMembers(p: AuthenticatedPrincipal, classId: string) {
@@ -248,7 +274,7 @@ export class MembershipsService {
   /** Memberships of the current user with human-readable scope names (T03). */
   async describeForUser(p: AuthenticatedPrincipal) {
     const db = this.firebase.firestore;
-    const ids = (field: 'tenantId' | 'classId' | 'facultyId') => [
+    const ids = (field: 'tenantId' | 'classId' | 'facultyId' | 'companyId') => [
       ...new Set(p.memberships.map((m) => m[field]).filter((v): v is string => Boolean(v))),
     ];
     const load = async (col: string, list: string[]) => {
@@ -259,10 +285,11 @@ export class MembershipsService {
       }
       return map;
     };
-    const [unis, classes, faculties] = await Promise.all([
+    const [unis, classes, faculties, companies] = await Promise.all([
       load('universities', ids('tenantId')),
       load('classes', ids('classId')),
       load('faculties', ids('facultyId')),
+      load('companies', ids('companyId')),
     ]);
     return {
       platformRoles: p.platformRoles ?? [],
@@ -279,6 +306,8 @@ export class MembershipsService {
         classCode: m.classId ? (classes.get(m.classId)?.code ?? null) : null,
         className: m.classId ? (classes.get(m.classId)?.name ?? null) : null,
         companyId: m.companyId ?? null,
+        companyName: m.companyId ? (companies.get(m.companyId)?.name ?? null) : null,
+        companyStatus: m.companyId ? (companies.get(m.companyId)?.status ?? null) : null,
       })),
     };
   }

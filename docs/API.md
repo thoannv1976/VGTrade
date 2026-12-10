@@ -77,3 +77,25 @@ Bảng này được cập nhật khi mỗi endpoint được triển khai thậ
 | PATCH    | `/users/:uid/status`                                      | `users.manage` trên mọi trường của người đó                |
 | PUT      | `/admin/users/:uid/platform-roles`                        | `roles.manage`; SUPER_ADMIN cho SUPER_ADMIN                |
 | GET      | `/admin/audit-logs?tenantId=`                             | `audit.read`                                               |
+
+## Đã triển khai (GĐ 2)
+
+| Method        | Endpoint                                            | Quyền                                                           |
+| ------------- | --------------------------------------------------- | --------------------------------------------------------------- |
+| PATCH         | `/classes/:id/settings`                             | `class.manage`                                                  |
+| GET           | `/classes/:id/teams`                                | `class.read` (mã tham gia chỉ cho giảng viên / thành viên nhóm) |
+| POST          | `/classes/:id/teams`                                | `teams.manage`, hoặc sinh viên của lớp khi lớp ở chế độ SELF    |
+| POST          | `/classes/:id/teams/join`                           | sinh viên của lớp, chế độ SELF                                  |
+| POST          | `/classes/:id/teams/from-import` · `/auto-split`    | `teams.manage`                                                  |
+| GET           | `/teams/:id`                                        | `company.read`                                                  |
+| POST / DELETE | `/teams/:id/members` · `/teams/:id/members/:userId` | `teams.manage` / `teams.manage` hoặc `company.members.manage`   |
+| GET / PATCH   | `/companies/:id`                                    | `company.read` / `company.update`                               |
+| PUT           | `/companies/:id/members/:userId/positions`          | `company.members.manage`                                        |
+| PUT           | `/companies/:id/members/:userId/permissions`        | `class.manage` (giảng viên)                                     |
+| GET / PUT     | `/companies/:id/plan`                               | `company.read` / `strategy.manage`                              |
+| POST          | `/companies/:id/plan/submit`                        | `company.update` (CEO)                                          |
+| POST          | `/companies/:id/plan/approve` · `/reject`           | `companies.approve` (không phải thành viên công ty)             |
+| GET / PUT     | `/companies/:id/store`                              | `company.read` / `store.design`                                 |
+| POST          | `/companies/:id/store/publish` · `/unpublish`       | `store.design`, công ty ACTIVE                                  |
+| POST          | `/companies/:id/assets`                             | `store.design` (PNG/JPEG/WebP ≤ 2 MB)                           |
+| GET           | `/public/stores/:slug`                              | đã đăng nhập; bản nháp chỉ thành viên                           |

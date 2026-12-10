@@ -7,6 +7,15 @@ import { FirebaseModule } from './firebase/firebase.module.js';
 import { AdminController } from './modules/admin/admin.controller.js';
 import { AdminService } from './modules/admin/admin.service.js';
 import { AuditModule } from './modules/audit/audit.module.js';
+import {
+  CompaniesController,
+  StorefrontController,
+  TeamsController,
+} from './modules/companies/companies.controller.js';
+import { CompaniesService } from './modules/companies/companies.service.js';
+import { CompanyAccess } from './modules/companies/company-access.js';
+import { StoresService } from './modules/companies/stores.service.js';
+import { TeamsService } from './modules/companies/teams.service.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { ImportsController } from './modules/imports/imports.controller.js';
 import { ImportsService } from './modules/imports/imports.service.js';
@@ -41,6 +50,9 @@ export class AppModule {
         MembershipsController,
         ImportsController,
         AdminController,
+        TeamsController,
+        CompaniesController,
+        StorefrontController,
       ],
       providers: [
         { provide: APP_ENV, useValue: env },
@@ -50,6 +62,10 @@ export class AppModule {
         MembershipsService,
         ImportsService,
         AdminService,
+        CompanyAccess,
+        TeamsService,
+        CompaniesService,
+        StoresService,
       ],
       exports: [APP_ENV],
     };

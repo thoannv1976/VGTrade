@@ -112,6 +112,19 @@
 }
 ```
 
+## 3b. Collection kỹ thuật (khóa duy nhất)
+
+| Collection         | Khóa                     | Mục đích                                                |
+| ------------------ | ------------------------ | ------------------------------------------------------- |
+| `studentIdKeys`    | `{tenantId}:{STUDENTID}` | Mã SV duy nhất trong một trường                         |
+| `enrollments`      | `{classId}-{uid}`        | Nhóm/công ty/vai trò ghi nhận từ file import            |
+| `classTeamMembers` | `{classId}-{uid}`        | Một sinh viên chỉ thuộc một nhóm mỗi lớp                |
+| `storeSlugs`       | `{slug}`                 | Địa chỉ gian hàng duy nhất                              |
+| `companyPlans`     | `{companyId}`            | Kế hoạch kinh doanh (nội bộ, tách khỏi hồ sơ công khai) |
+| `importJobs`       | `imp_…`                  | Bản xem trước import, hết hạn sau 24 giờ                |
+
+Membership công ty: id `company-{companyId}-{uid}`, `roles = ['STUDENT', 'COMPANY_CEO', …]`.
+
 ## 4. Index
 
 Khai báo trong `firebase/firestore.indexes.json`, bổ sung theo từng giai đoạn cùng truy vấn tương ứng.

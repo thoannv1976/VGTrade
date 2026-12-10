@@ -38,14 +38,25 @@ chưa thêm Firebase vào project `vgtrade` trên cloud (chờ xác nhận regio
 **Hạn chế đã biết:** thông báo lỗi chi tiết từ API (vd. lỗi từng dòng import) hiện bằng tiếng Anh; nội dung song ngữ
 của sản phẩm làm ở GĐ 3–4; MFA cho vai trò nhạy cảm để V2.
 
-## GĐ 2 – Nhóm, Công ty, Gian hàng
+## GĐ 2 – Nhóm, Công ty, Gian hàng ✅
 
-- [ ] Tạo nhóm / tự lập nhóm (4–8 người, cấu hình được)
-- [ ] 1 nhóm ↔ 1 công ty + 1 gian hàng; quy trình thành lập 8 bước; giảng viên duyệt kế hoạch
-- [ ] Phân công CEO…CTO, kiêm nhiệm, luân chuyển; chỉnh quyền chi tiết
-- [ ] Hồ sơ công ty (mục 11.1), gian hàng `/store/{slug}` với trình thiết kế theo mẫu
-- [ ] Test: T02 + cô lập công ty qua API
-- [ ] ⏸ Điểm dừng duyệt #1
+- [x] Cấu hình lớp: giảng viên chia nhóm hoặc sinh viên tự lập nhóm (mã tham gia), quy mô nhóm min–max
+- [x] Tạo nhóm từ cột Nhóm/Công ty/Vai trò khi import (T02), chia ngẫu nhiên sinh viên chưa có nhóm, tạo nhóm thủ công
+- [x] Mỗi nhóm ↔ 1 công ty + 1 kế hoạch kinh doanh + 1 gian hàng; một sinh viên chỉ thuộc 1 nhóm/lớp (khóa giao dịch)
+- [x] Quy trình thành lập 8 bước, hiển thị dạng checklist; nộp kế hoạch (CEO) → giảng viên duyệt/trả lại kèm nhận xét → công ty ACTIVE → xuất bản gian hàng
+- [x] Phân công CEO…CTO, kiêm nhiệm, luân chuyển (CEO hoặc giảng viên); luôn giữ ít nhất 1 CEO
+- [x] Giảng viên cấp thêm / thu hồi quyền chi tiết cho từng thành viên
+- [x] Hồ sơ công ty (mục 11.1); chứng nhận chỉ là "tự khai", công ty gắn nhãn SIMULATED
+- [x] Kế hoạch kinh doanh: Business Model Canvas 9 ô + kế hoạch xuất khẩu
+- [x] Trình thiết kế gian hàng theo mẫu: 3 template, màu, logo/banner (kiểm tra ảnh bằng magic bytes), câu giới thiệu & nội dung song ngữ, bật/tắt và sắp xếp 9 khối
+- [x] Trang gian hàng `/store/{slug}` (chỉ người đã đăng nhập; bản nháp chỉ thành viên xem trước), địa chỉ duy nhất
+- [x] Gỡ sinh viên khỏi lớp ⇒ mất quyền công ty ngay; lớp LOCKED ⇒ dữ liệu công ty chỉ đọc
+- [x] Web: tab "Nhóm & công ty" cho giảng viên, khung "Nhóm của tôi" cho sinh viên, Seller Center (5 tab), trang gian hàng
+- [x] Test tích hợp: 19 test (T02, T03, T04, T22 cấp công ty, ma trận chức danh qua API, tự lập nhóm, tải ảnh, khóa lớp)
+- [ ] ⏸ Điểm dừng duyệt #1 – chờ thầy dùng thử
+
+**Hạn chế đã biết:** "Sản phẩm nổi bật" và nút "Yêu cầu báo giá" trên gian hàng là chỗ giữ chỗ cho GĐ 3 và GĐ 6;
+chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video chỉ hiển thị dạng liên kết.
 
 ## GĐ 3 → GĐ 10
 
@@ -71,4 +82,4 @@ của sản phẩm làm ở GĐ 3–4; MFA cho vai trò nhạy cảm để V2.
 | T21  | Import file lỗi không làm hỏng dữ liệu    | 1    | [x]                                                            |
 | T22  | Đổi id phạm vi trên request bị từ chối    | 0–2  | [x] classId/scopeId; [ ] companyId (GĐ 2)                      |
 | T23  | Training gọi API thanh toán thật bị chặn  | 0–5  | [~] API không khởi động LIVE khi chưa bật; còn PaymentProvider |
-| Khác | T02, T06, T08–T17, T19, T20, T24, T25     | 2–10 | [ ]                                                            |
+| Khác | T06, T08–T17, T19, T20, T24, T25          | 3–10 | [ ]                                                            |

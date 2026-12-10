@@ -40,6 +40,8 @@ export interface MembershipView {
   classCode: string | null;
   className: string | null;
   companyId: string | null;
+  companyName?: string | null;
+  companyStatus?: string | null;
 }
 
 interface AuthState {

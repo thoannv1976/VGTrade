@@ -214,3 +214,75 @@ export function canTransition<S extends string>(
 ): boolean {
   return transitions[from]?.includes(to) ?? false;
 }
+
+// ---------- Teams, companies, stores (phase 2) ----------
+export const TEAM_FORMATION_MODES = ['LECTURER', 'SELF'] as const;
+export type TeamFormationMode = (typeof TEAM_FORMATION_MODES)[number];
+
+/** Company founding workflow (spec 11): DRAFT → PLAN_SUBMITTED → ACTIVE. */
+export const COMPANY_STATUSES = [
+  'DRAFT',
+  'PLAN_SUBMITTED',
+  'ACTIVE',
+  'SUSPENDED',
+  'ARCHIVED',
+] as const;
+export type CompanyStatus = (typeof COMPANY_STATUSES)[number];
+
+export const PLAN_STATUSES = ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED'] as const;
+export type PlanStatus = (typeof PLAN_STATUSES)[number];
+
+export const STORE_STATUSES = ['DRAFT', 'PUBLISHED'] as const;
+export type StoreStatus = (typeof STORE_STATUSES)[number];
+
+export const STORE_TEMPLATES = ['classic', 'modern', 'heritage'] as const;
+export type StoreTemplate = (typeof STORE_TEMPLATES)[number];
+
+export const STORE_SECTION_TYPES = [
+  'hero',
+  'about',
+  'featuredProducts',
+  'capabilities',
+  'certifications',
+  'exportInfo',
+  'video',
+  'contact',
+  'rfqCta',
+] as const;
+export type StoreSectionType = (typeof STORE_SECTION_TYPES)[number];
+
+/** Industry groups (spec 5). Admin-managed categories arrive in phase 3. */
+export const INDUSTRIES = [
+  'agri-coffee-tea',
+  'processed-food',
+  'handicrafts',
+  'wood-furniture',
+  'textiles-fashion',
+  'cosmetics',
+  'ceramics',
+  'industrial-electronics',
+  'green-products',
+  'other',
+] as const;
+export type Industry = (typeof INDUSTRIES)[number];
+
+/** Export markets (spec 6) – ISO 3166 codes; EU as a regional market. */
+export const MARKETS = [
+  'US',
+  'EU',
+  'DE',
+  'FR',
+  'IT',
+  'JP',
+  'KR',
+  'CN',
+  'GB',
+  'AU',
+  'SG',
+  'TH',
+  'PH',
+  'CA',
+  'AE',
+  'VN',
+] as const;
+export type MarketCode = (typeof MARKETS)[number];

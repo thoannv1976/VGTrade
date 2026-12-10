@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/auth-context';
 import { isPlatformStaff } from '@/lib/roles';
 import { useApi } from '@/lib/use-api';
 import { ImportWizard } from './import-wizard';
+import { MyTeamPanel, TeamsPanel } from './teams-panel';
 import { RoleBadges, StatusBadge } from './labels';
 
 export interface ClassInfo {
@@ -31,7 +32,7 @@ export interface ClassInfo {
   name: string;
   status: string;
   studentCount: number;
-  settings: { teamSizeMin: number; teamSizeMax: number };
+  settings: { teamSizeMin: number; teamSizeMax: number; teamFormation?: string };
 }
 
 interface Member {
@@ -50,6 +51,7 @@ interface Member {
 export function ClassView() {
   const { classId } = useParams<{ classId: string }>();
   const t = useTranslations('edu');
+  const tt = useTranslations('teams');
   const tc = useTranslations('common');
   const { me, memberships } = useAuth();
   const cls = useApi<ClassInfo>(`/classes/${classId}`);
@@ -87,11 +89,15 @@ export function ClassView() {
         <Tabs defaultValue="members">
           <TabsList>
             <TabsTrigger value="members">{t('members')}</TabsTrigger>
+            <TabsTrigger value="teams">{tt('tab')}</TabsTrigger>
             <TabsTrigger value="import">{t('import')}</TabsTrigger>
             <TabsTrigger value="add">{t('addMember')}</TabsTrigger>
           </TabsList>
           <TabsContent value="members">
             <MembersTable classId={classId} onChange={cls.reload} />
+          </TabsContent>
+          <TabsContent value="teams">
+            <TeamsPanel cls={c} onChange={cls.reload} />
           </TabsContent>
           <TabsContent value="import">
             <ImportWizard classInfo={c} onImported={cls.reload} />
@@ -105,11 +111,12 @@ export function ClassView() {
           </TabsContent>
         </Tabs>
       ) : (
-        <Card>
-          <CardContent className="py-6 text-sm text-muted-foreground">
-            <RoleBadges roles={mine.flatMap((m) => m.roles)} />
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <div className="text-sm text-muted-foreground">
+            <RoleBadges roles={[...new Set(mine.flatMap((m) => m.roles))]} />
+          </div>
+          <MyTeamPanel cls={c} />
+        </div>
       )}
     </PageShell>
   );

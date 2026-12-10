@@ -18,7 +18,7 @@ export function EduHome() {
       title={t('title')}
       actions={
         me && isAdmin(me, memberships) ? (
-          <Button variant="outline" render={<Link href="/admin" />}>
+          <Button variant="outline" nativeButton={false} render={<Link href="/admin" />}>
             {t('manageUniversity')}
           </Button>
         ) : null
