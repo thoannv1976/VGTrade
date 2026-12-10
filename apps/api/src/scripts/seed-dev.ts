@@ -495,6 +495,7 @@ try {
       ],
     },
   ];
+  const ceoTokens: Record<string, string> = {};
   for (const l of launches) {
     const token = await account(
       `student${l.ceo}@example.test`,
@@ -502,6 +503,7 @@ try {
       `Student – CEO ${l.group}`,
     );
     const co = companyOf(l.group);
+    ceoTokens[l.group] = token;
     await call(token, 'PATCH', `/companies/${co}`, {
       industry: l.industry,
       mainProducts: l.products.map((x) => (x.name as { en: string }).en).join(', '),
@@ -581,6 +583,63 @@ try {
   const chk = (await chkRes.json()) as { payment: { id: string } };
   await call(buyer, 'POST', `/payments/${chk.payment.id}/simulate`, { outcome: 'SUCCESS' });
 
+  // 12. phase 6: a private-label RFQ answered by Mekong Tropical Foods, a counter-offer and a chat
+  const mtf = companyOf('Group 02');
+  const mtfCeo = ceoTokens['Group 02']!;
+  const rfq = await call<{ rfq: { id: string } }>(buyer, 'POST', '/rfqs', {
+    type: 'PRIVATE_LABEL',
+    productName: 'Soft dried mango, private label 100 g bags',
+    categoryId: 'dried-fruit',
+    quantity: 5000,
+    unit: 'bag',
+    specifications:
+      'Soft dried mango, no added sulphites, 100 g stand-up pouch with our brand, 12-month shelf life.',
+    qualityRequirements: 'Moisture 16–20%, HACCP certified factory.',
+    targetPrice: { amountMinor: 150, currency: 'USD' },
+    destinationCountry: 'US',
+    destinationPort: 'Los Angeles',
+    shippingMode: 'SEA_LCL',
+    preferredIncoterm: 'CIF',
+    certificationsRequired: ['HACCP'],
+    oem: { customLogo: true, customPackaging: true, customFormula: false },
+    validDays: 30,
+  });
+  const quoteId = `${rfq.rfq.id}-${mtf}`;
+  await call(mtfCeo, 'PUT', `/rfqs/${rfq.rfq.id}/quotations/${mtf}`, {
+    currency: 'USD',
+    items: [
+      {
+        description: 'Soft dried mango 100 g, private-label pouch',
+        quantity: 5000,
+        unit: 'bag',
+        unitPriceMinor: 175,
+      },
+    ],
+    freightMinor: 65_000,
+    insuranceMinor: 0,
+    developmentCostMinor: 30_000,
+    incoterm: 'CIF',
+    namedPlace: 'Los Angeles',
+    validUntil: new Date(Date.now() + 21 * 86_400_000).toISOString().slice(0, 10),
+    paymentTerms: 'TT_30_70',
+    leadTimeDays: 35,
+    sample: { available: true, priceMinor: 400, quantity: 3 },
+    terms: 'Pouch artwork supplied by the buyer. Price includes printing plates.',
+  });
+  await call(mtfCeo, 'POST', `/quotations/${quoteId}/send`);
+  await call(buyer, 'POST', `/quotations/${quoteId}/counter`, {
+    message: 'Could you include insurance and reach 1.60 USD per bag?',
+    targetUnitPriceMinor: 160,
+  });
+  const conv = await call<{ conversation: { id: string } }>(buyer, 'POST', '/conversations', {
+    companyId: mtf,
+    rfqId: rfq.rfq.id,
+    message: 'Hello, can you share photos of your private-label pouches?',
+  });
+  await call(mtfCeo, 'POST', `/conversations/${conv.conversation.id}/messages`, {
+    text: 'Sure – we will send them with the revised quotation this week.',
+  });
+
   const file = resolve(process.cwd(), '../../demo-accounts.local.txt');
   writeFileSync(
     file,
@@ -588,6 +647,7 @@ try {
       `# VGTrade demo accounts – LOCAL EMULATOR ONLY (${new Date().toISOString()})`,
       `# Class ${code} (${cls.id}) – import: ${JSON.stringify(commit.summary)} – teams: ${formed.teamsCreated}`,
       '# Vietnam Global Coffee (student001–005) has submitted its plan and product VGC-DRIP-001 – sign in as the lecturer to approve both.',
+      '# B2B demo: buyer@example.test has an RFQ quoted by Mekong Tropical Foods (student006, CEO) with a pending counter-offer and a chat.',
       '# Other imported students (student004…030) activate via /activate (emails appear in the Auth emulator).',
       ...credentials,
       '',

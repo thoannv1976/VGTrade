@@ -155,3 +155,23 @@ Tất cả yêu cầu đăng nhập (sàn thực hành không công khai). `curr
 | POST       | `/orders/:id/cancel` · `/orders/:id/return-request`                                        | người mua / `orders.manage`                                         |
 | POST       | `/orders/:id/refunds`                                                                      | `payments.refund` + `Idempotency-Key`                               |
 | POST / GET | `/orders/:id/reviews` · `/public/products/:id/reviews`                                     | người mua sau khi giao / đã đăng nhập                               |
+
+## Đã triển khai (GĐ 6)
+
+| Method     | Endpoint                                                                                       | Quyền / ghi chú                                                             |
+| ---------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| GET        | `/incoterms`                                                                                   | hướng dẫn Incoterms® 2020                                                   |
+| POST       | `/rfqs`                                                                                        | người dùng đã đăng nhập; trả về danh sách nhà cung cấp được gợi ý (T12)     |
+| GET        | `/me/rfqs` · `/rfqs/board` · `/rfqs/:id`                                                       | người mua / bảng công khai (ẩn danh) / người mua hoặc nhà cung cấp được xem |
+| GET        | `/companies/:id/rfqs`                                                                          | `company.read` – RFQ phù hợp kèm lý do & trạng thái báo giá                 |
+| POST       | `/rfqs/:id/close`                                                                              | người mua                                                                   |
+| GET        | `/rfqs/:id/quotations?currency`                                                                | người mua – so sánh quy đổi                                                 |
+| PUT        | `/rfqs/:id/quotations/:companyId`                                                              | `quotations.manage` – lưu nháp                                              |
+| GET        | `/quotations/:id` · `/companies/:id/quotations`                                                | người mua hoặc `company.read`                                               |
+| POST       | `/quotations/:id/send` · `/withdraw`                                                           | `quotations.manage` – gửi tạo phiên bản mới (T13)                           |
+| POST       | `/quotations/:id/counter` · `/accept` · `/sample-order`                                        | người mua                                                                   |
+| GET        | `/quotations/:id/versions/:v/pdf` · `/documents/:id/pdf`                                       | các bên liên quan – `application/pdf`                                       |
+| POST / GET | `/conversations` · `/me/conversations` · `/companies/:id/conversations` · `/conversations/:id` | người mua / `company.read`                                                  |
+| POST       | `/conversations/:id/messages`                                                                  | người mua hoặc `customers.manage`/`quotations.manage`                       |
+| POST       | `/conversations/:id/messages/:mid/report` · `/block` · `/unblock`                              | các bên                                                                     |
+| GET / POST | `/me/notifications` · `/me/notifications/:id/read`                                             | chủ thông báo / thành viên công ty                                          |

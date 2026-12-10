@@ -96,4 +96,19 @@ describe('public catalogue', () => {
     await assertFails(getDoc(doc(alice(), 'orders/o1')));
     await assertFails(setDoc(doc(alice(), 'anything/x'), { a: 1 }));
   });
+
+  it('B2B data (RFQs, quotations, chats, notifications) is API-only', async () => {
+    for (const path of [
+      'rfqs/r1',
+      'quotations/q1',
+      'quotationVersions/q1-v1',
+      'conversations/c1',
+      'conversations/c1/messages/m1',
+      'notifications/n1',
+      'tradeDocuments/d1',
+    ]) {
+      await assertFails(getDoc(doc(alice(), path)));
+      await assertFails(setDoc(doc(alice(), path), { a: 1 }));
+    }
+  });
 });

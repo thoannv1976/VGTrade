@@ -690,3 +690,105 @@ export const OrderListQuerySchema = z.object({
     .optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
+
+// ---------- phase 6: B2B (RFQ, quotations, chat) ----------
+import { PAYMENT_TERMS as _PT, RFQ_TYPES as _RT, SHIPPING_MODES as _SM } from '@vgtrade/types';
+
+const shortText = (max: number) => z.string().trim().max(max);
+
+export const CreateRfqSchema = z.object({
+  type: z.enum(_RT).default('STANDARD'),
+  productName: shortText(200).min(3),
+  categoryId: IdSchema,
+  quantity: z.number().int().min(1).max(100_000_000),
+  unit: z.enum([
+    'piece',
+    'box',
+    'pack',
+    'bag',
+    'bottle',
+    'kg',
+    'tonne',
+    'set',
+    'carton',
+    'pallet',
+    'metre',
+    'litre',
+  ]),
+  specifications: shortText(4000).min(10),
+  qualityRequirements: shortText(2000).optional(),
+  targetPrice: z.object({ amountMinor: AmountMinorSchema, currency: CurrencySchema }).optional(),
+  destinationCountry: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/),
+  destinationPort: shortText(120).optional(),
+  shippingMode: z.enum(_SM).default('SEA_LCL'),
+  preferredIncoterm: IncotermSchema.optional(),
+  certificationsRequired: z.array(shortText(80).min(1)).max(10).default([]),
+  deliveryDeadline: z.iso.date().optional(),
+  oem: z
+    .object({
+      customLogo: z.boolean().default(false),
+      customPackaging: z.boolean().default(false),
+      customFormula: z.boolean().default(false),
+      designNotes: shortText(2000).optional(),
+    })
+    .optional(),
+  /** Restrict to one supplier (from a product / store page); otherwise matched + public board. */
+  invitedCompanyId: IdSchema.optional(),
+  productId: IdSchema.optional(),
+  validDays: z.number().int().min(1).max(90).default(30),
+});
+export type CreateRfqInput = z.infer<typeof CreateRfqSchema>;
+
+export const QuotationItemSchema = z.object({
+  productId: IdSchema.optional(),
+  description: shortText(300).min(2),
+  quantity: z.number().int().min(1).max(100_000_000),
+  unit: shortText(20).min(1),
+  unitPriceMinor: AmountMinorSchema,
+});
+
+export const QuotationDraftSchema = z.object({
+  currency: CurrencySchema,
+  items: z.array(QuotationItemSchema).min(1).max(30),
+  freightMinor: AmountMinorSchema.default(0),
+  insuranceMinor: AmountMinorSchema.default(0),
+  developmentCostMinor: AmountMinorSchema.default(0),
+  incoterm: IncotermSchema,
+  namedPlace: shortText(120).min(2),
+  validUntil: z.iso.date(),
+  paymentTerms: z.enum(_PT),
+  leadTimeDays: z.number().int().min(1).max(365),
+  sample: z
+    .object({
+      available: z.boolean(),
+      priceMinor: AmountMinorSchema.optional(),
+      quantity: z.number().int().min(1).max(1000).optional(),
+    })
+    .default({ available: false }),
+  terms: shortText(4000).optional(),
+});
+export type QuotationDraft = z.infer<typeof QuotationDraftSchema>;
+
+export const CounterOfferSchema = z.object({
+  message: shortText(2000).min(3),
+  targetUnitPriceMinor: AmountMinorSchema.optional(),
+});
+export const AcceptQuotationSchema = z.object({ version: z.number().int().min(1) });
+
+export const StartConversationSchema = z.object({
+  companyId: IdSchema,
+  productId: IdSchema.optional(),
+  rfqId: IdSchema.optional(),
+  message: shortText(4000).min(1),
+});
+export const SendMessageSchema = z.object({
+  text: shortText(4000).min(1),
+  link: z
+    .object({ type: z.enum(['PRODUCT', 'QUOTATION', 'RFQ', 'ORDER']), id: IdSchema })
+    .optional(),
+});
+export const ReportSchema = z.object({ reason: shortText(500).min(3) });

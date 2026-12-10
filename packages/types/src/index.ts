@@ -314,3 +314,148 @@ export type InventoryTxType = (typeof INVENTORY_TX_TYPES)[number];
 
 /** Product content that requires (re-)approval when changed. */
 export const PRODUCT_EDITABLE_STATUSES = ['DRAFT', 'REJECTED'] as const;
+
+// ---------- B2B (phase 6) ----------
+export const RFQ_TYPES = ['STANDARD', 'SAMPLE', 'OEM', 'ODM', 'PRIVATE_LABEL'] as const;
+export type RfqType = (typeof RFQ_TYPES)[number];
+export const RFQ_STATUSES = ['OPEN', 'AWARDED', 'CLOSED', 'CANCELLED', 'EXPIRED'] as const;
+export const QUOTATION_STATUSES = [
+  'DRAFT',
+  'SENT',
+  'NEGOTIATING',
+  'ACCEPTED',
+  'NOT_SELECTED',
+  'REJECTED',
+  'WITHDRAWN',
+  'EXPIRED',
+] as const;
+export type QuotationStatus = (typeof QUOTATION_STATUSES)[number];
+export const SHIPPING_MODES = ['SEA_FCL', 'SEA_LCL', 'AIR', 'EXPRESS', 'RAIL', 'ROAD'] as const;
+export const PAYMENT_TERMS = [
+  'TT_ADVANCE',
+  'TT_30_70',
+  'TT_50_50',
+  'LC_AT_SIGHT',
+  'LC_USANCE_60',
+  'DP',
+  'OPEN_ACCOUNT_30',
+] as const;
+
+/**
+ * Incoterms 2020 guidance (spec 26). Informational only: the system never infers contract terms;
+ * the parties' quotation/contract is what counts.
+ */
+export const INCOTERM_GUIDE: Readonly<
+  Record<
+    Incoterm,
+    {
+      group: 'E' | 'F' | 'C' | 'D';
+      anyMode: boolean;
+      mainCarriage: 'BUYER' | 'SELLER';
+      insurance: 'BUYER' | 'SELLER_REQUIRED';
+      exportClearance: 'BUYER' | 'SELLER';
+      importClearance: 'BUYER' | 'SELLER';
+      riskPasses: string;
+    }
+  >
+> = {
+  EXW: {
+    group: 'E',
+    anyMode: true,
+    mainCarriage: 'BUYER',
+    insurance: 'BUYER',
+    exportClearance: 'BUYER',
+    importClearance: 'BUYER',
+    riskPasses: "Goods made available at the seller's premises",
+  },
+  FCA: {
+    group: 'F',
+    anyMode: true,
+    mainCarriage: 'BUYER',
+    insurance: 'BUYER',
+    exportClearance: 'SELLER',
+    importClearance: 'BUYER',
+    riskPasses: "Delivered to the buyer's carrier at the named place",
+  },
+  FAS: {
+    group: 'F',
+    anyMode: false,
+    mainCarriage: 'BUYER',
+    insurance: 'BUYER',
+    exportClearance: 'SELLER',
+    importClearance: 'BUYER',
+    riskPasses: 'Placed alongside the vessel at the port of shipment',
+  },
+  FOB: {
+    group: 'F',
+    anyMode: false,
+    mainCarriage: 'BUYER',
+    insurance: 'BUYER',
+    exportClearance: 'SELLER',
+    importClearance: 'BUYER',
+    riskPasses: 'Loaded on board the vessel at the port of shipment',
+  },
+  CPT: {
+    group: 'C',
+    anyMode: true,
+    mainCarriage: 'SELLER',
+    insurance: 'BUYER',
+    exportClearance: 'SELLER',
+    importClearance: 'BUYER',
+    riskPasses: 'Handed to the first carrier (seller pays carriage to destination)',
+  },
+  CIP: {
+    group: 'C',
+    anyMode: true,
+    mainCarriage: 'SELLER',
+    insurance: 'SELLER_REQUIRED',
+    exportClearance: 'SELLER',
+    importClearance: 'BUYER',
+    riskPasses: 'Handed to the first carrier; seller insures (ICC A cover)',
+  },
+  CFR: {
+    group: 'C',
+    anyMode: false,
+    mainCarriage: 'SELLER',
+    insurance: 'BUYER',
+    exportClearance: 'SELLER',
+    importClearance: 'BUYER',
+    riskPasses: 'On board the vessel at the port of shipment',
+  },
+  CIF: {
+    group: 'C',
+    anyMode: false,
+    mainCarriage: 'SELLER',
+    insurance: 'SELLER_REQUIRED',
+    exportClearance: 'SELLER',
+    importClearance: 'BUYER',
+    riskPasses: 'On board the vessel; seller insures (ICC C cover minimum)',
+  },
+  DAP: {
+    group: 'D',
+    anyMode: true,
+    mainCarriage: 'SELLER',
+    insurance: 'BUYER',
+    exportClearance: 'SELLER',
+    importClearance: 'BUYER',
+    riskPasses: 'Ready for unloading at the named destination',
+  },
+  DPU: {
+    group: 'D',
+    anyMode: true,
+    mainCarriage: 'SELLER',
+    insurance: 'BUYER',
+    exportClearance: 'SELLER',
+    importClearance: 'BUYER',
+    riskPasses: 'Unloaded at the named destination',
+  },
+  DDP: {
+    group: 'D',
+    anyMode: true,
+    mainCarriage: 'SELLER',
+    insurance: 'BUYER',
+    exportClearance: 'SELLER',
+    importClearance: 'SELLER',
+    riskPasses: 'Ready for unloading at destination, import duties paid by the seller',
+  },
+};

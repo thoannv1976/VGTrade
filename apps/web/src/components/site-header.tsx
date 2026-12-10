@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -17,6 +18,7 @@ import { useAuth } from '@/lib/auth-context';
 import { DISPLAY_CURRENCIES, useCurrency } from '@/lib/currency';
 import { isAdmin } from '@/lib/roles';
 import { CartLink } from './market/cart-link';
+import { NotificationBell } from './market/notification-bell';
 import { ModeBadge } from './mode-badge';
 
 export function SiteHeader() {
@@ -80,6 +82,7 @@ export function SiteHeader() {
               ))}
             </select>
           </label>
+          <NotificationBell />
           <CartLink />
           {user ? (
             <DropdownMenu>
@@ -89,9 +92,11 @@ export function SiteHeader() {
                 <ChevronDown className="size-3" aria-hidden />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel className="text-xs text-muted-foreground">
-                  {user.email}
-                </DropdownMenuLabel>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">
+                    {user.email}
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => router.push('/account')}>
                   {t('account')}

@@ -55,7 +55,7 @@ của sản phẩm làm ở GĐ 3–4; MFA cho vai trò nhạy cảm để V2.
 - [x] Test tích hợp: 19 test (T02, T03, T04, T22 cấp công ty, ma trận chức danh qua API, tự lập nhóm, tải ảnh, khóa lớp)
 - [x] ⏸ Điểm dừng duyệt #1 – thầy đã duyệt (10/12/2026)
 
-**Hạn chế đã biết:** "Sản phẩm nổi bật" và nút "Yêu cầu báo giá" trên gian hàng là chỗ giữ chỗ cho GĐ 3 và GĐ 6;
+**Hạn chế đã biết:** "Sản phẩm nổi bật" trên gian hàng là chỗ giữ chỗ cho GĐ 3 (nút "Yêu cầu báo giá" đã hoạt động từ GĐ 6);
 chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video chỉ hiển thị dạng liên kết.
 
 ## GĐ 3 – Sản phẩm & Kho ✅
@@ -75,6 +75,26 @@ chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video 
 
 **Hạn chế đã biết:** tìm kiếm toàn văn chưa có (GĐ 4); biến thể dùng chung kho theo SKU riêng nhưng giá vốn biến thể
 chỉ nhập qua API; chưa có upload ảnh hàng loạt.
+
+## GĐ 6 – Giao dịch B2B: RFQ, báo giá, Incoterms, chat ✅
+
+- [x] RFQ: loại thông thường / hàng mẫu / OEM / ODM / nhãn riêng; thông số, chất lượng, giá mục tiêu, nước & cảng đến, phương thức vận chuyển, Incoterm mong muốn, chứng nhận, hạn giao; số `RFQ-YYYY-NNNNNN`; hết hạn sau N ngày
+- [x] Gợi ý nhà cung cấp (T12): công ty ACTIVE có gian hàng PUBLISHED và sản phẩm cùng danh mục / danh mục cha, cộng điểm nếu bán sang nước đến và có chứng nhận; loại trừ công ty của chính người mua; thông báo cho nhà cung cấp phù hợp
+- [x] RFQ mời đích danh một nhà cung cấp (từ trang sản phẩm); bảng RFQ công khai (ẩn danh người mua); nhà cung cấp tự chọn báo giá từ bảng
+- [x] Báo giá: nhiều dòng hàng, cước / bảo hiểm / chi phí phát triển, Incoterms® 2020 + địa điểm, điều khoản thanh toán, thời gian sản xuất, hiệu lực, hàng mẫu; chỉ CEO/CSO soạn (`quotations.manage`); bản nháp không lộ cho người mua
+- [x] Phiên bản bất biến (T13): mỗi lần gửi tạo `quotationVersions/{id}-vN`; người mua đề nghị lại → nhà cung cấp gửi phiên bản mới; chỉ chấp nhận phiên bản mới nhất, chưa hết hiệu lực
+- [x] Hướng dẫn Incoterms 2020 (11 điều kiện) + cảnh báo không ràng buộc (ví dụ CIF/CIP thiếu bảo hiểm, nhóm F có cước)
+- [x] So sánh báo giá quy đổi về một tiền tệ; chấp nhận → RFQ AWARDED, báo giá khác NOT_SELECTED, tạo hóa đơn chiếu lệ `PI-…` + đơn B2B (thanh toán T/T giả lập qua cổng GĐ 5)
+- [x] Đặt hàng mẫu theo giá mẫu trong báo giá (+ cước chuyển phát nhanh)
+- [x] Xuất PDF báo giá và hóa đơn chiếu lệ (pdfkit + font DejaVu hỗ trợ tiếng Việt, watermark TRAINING)
+- [x] Chat người mua ↔ nhà cung cấp: CEO/CMO/CSO trả lời, thành viên khác chỉ đọc; tự ẩn email / số điện thoại; giới hạn tốc độ; báo cáo tin nhắn (tạo `reports` cho kiểm duyệt); chặn / bỏ chặn
+- [x] Thông báo trong ứng dụng (chuông trên header): RFQ phù hợp, báo giá mới, đề nghị lại, chấp nhận, tin nhắn
+- [x] Web: form RFQ, RFQ của tôi + so sánh + đàm phán + chấp nhận, tab B2B trong Seller Center (yêu cầu phù hợp, bảng RFQ, tin nhắn), trình soạn báo giá kèm hướng dẫn Incoterm, chat, thông tin B2B + tải PI trên trang đơn hàng
+- [x] Test tích hợp: 16 test (T12, T13, phân quyền, so sánh, PDF, chấp nhận, hàng mẫu, chat); test Security Rules cho các collection B2B
+
+**Hạn chế đã biết:** chat dùng polling 10 giây (dữ liệu chat chỉ đi qua API, chưa realtime); chưa đính kèm file trong chat
+(dự kiến dùng Storage ở GĐ 7 cùng chứng từ); RFQ hết hạn được đánh dấu khi đọc (Cloud Scheduler ở GĐ 10);
+hợp đồng / L/C chưa mô phỏng (GĐ 7).
 
 ## GĐ 5 – Bán lẻ B2C, thanh toán & vận chuyển giả lập ✅
 
@@ -109,7 +129,6 @@ Sàn chưa SEO công khai vì chế độ TRAINING không công khai trên Inter
 
 ## GĐ 3 → GĐ 10
 
-- [ ] GĐ 6 – B2B: RFQ, gợi ý nhà cung cấp, báo giá nhiều phiên bản, Incoterms, PDF, PI, chat (T12, T13)
 - [ ] GĐ 7 – Education Center: nhiệm vụ 15 tuần, rubric, chấm điểm, mô phỏng, bảng xếp hạng (T16, T17)
 - [ ] GĐ 8 – AI (Gemini): Business Coach, Buyer Simulation, viết/dịch nội dung, quota (T15, T19)
 - [ ] GĐ 9 – Dashboard, voucher/quảng cáo ảo, CRM cơ bản, Platform Admin
@@ -117,17 +136,19 @@ Sàn chưa SEO công khai vì chế độ TRAINING không công khai trên Inter
 
 ## Ánh xạ kiểm thử nghiệm thu (T01–T25)
 
-| Mã   | Nội dung                                  | GĐ   | Trạng thái                                                     |
-| ---- | ----------------------------------------- | ---- | -------------------------------------------------------------- |
-| T01  | Import 300 sinh viên                      | 1    | [x] API + emulator                                             |
-| T03  | Sinh viên đăng nhập thấy đúng lớp/vai trò | 1    | [x] (đúng công ty: GĐ 2)                                       |
-| T04  | Truy cập lớp/công ty khác bị từ chối      | 0–2  | [x] lớp qua API; [ ] công ty (GĐ 2)                            |
-| T05  | Trường A truy cập trường B bị từ chối     | 0–1  | [x]                                                            |
-| T07  | Sản phẩm chưa duyệt không hiện            | 0–4  | [~] Rules đã test; còn API marketplace                         |
-| T18  | Thu hồi quyền                             | 0–1  | [x] thu hồi membership + khóa tài khoản/thu hồi token          |
-| T21  | Import file lỗi không làm hỏng dữ liệu    | 1    | [x]                                                            |
-| T06  | Công ty tạo sản phẩm, lưu đúng dữ liệu    | 3    | [x]                                                            |
-| T22  | Đổi id phạm vi trên request bị từ chối    | 0–2  | [x] classId/scopeId; [ ] companyId (GĐ 2)                      |
-| T23  | Training gọi API thanh toán thật bị chặn  | 0–5  | [~] API không khởi động LIVE khi chưa bật; còn PaymentProvider |
-| T09  | Hai người đặt sản phẩm cuối cùng          | 3–5  | [~] giữ hàng đồng thời ở kho đã test; checkout GĐ 5            |
-| Khác | T12, T13, T15–T17, T19, T20, T24, T25     | 6–10 | [ ]                                                            |
+| Mã   | Nội dung                                     | GĐ   | Trạng thái                                                     |
+| ---- | -------------------------------------------- | ---- | -------------------------------------------------------------- |
+| T01  | Import 300 sinh viên                         | 1    | [x] API + emulator                                             |
+| T03  | Sinh viên đăng nhập thấy đúng lớp/vai trò    | 1    | [x] (đúng công ty: GĐ 2)                                       |
+| T04  | Truy cập lớp/công ty khác bị từ chối         | 0–2  | [x] lớp qua API; [ ] công ty (GĐ 2)                            |
+| T05  | Trường A truy cập trường B bị từ chối        | 0–1  | [x]                                                            |
+| T07  | Sản phẩm chưa duyệt không hiện               | 0–4  | [~] Rules đã test; còn API marketplace                         |
+| T18  | Thu hồi quyền                                | 0–1  | [x] thu hồi membership + khóa tài khoản/thu hồi token          |
+| T21  | Import file lỗi không làm hỏng dữ liệu       | 1    | [x]                                                            |
+| T06  | Công ty tạo sản phẩm, lưu đúng dữ liệu       | 3    | [x]                                                            |
+| T22  | Đổi id phạm vi trên request bị từ chối       | 0–2  | [x] classId/scopeId; [ ] companyId (GĐ 2)                      |
+| T23  | Training gọi API thanh toán thật bị chặn     | 0–5  | [~] API không khởi động LIVE khi chưa bật; còn PaymentProvider |
+| T09  | Hai người đặt sản phẩm cuối cùng             | 3–5  | [~] giữ hàng đồng thời ở kho đã test; checkout GĐ 5            |
+| T12  | RFQ được gợi ý đúng nhà cung cấp             | 6    | [x]                                                            |
+| T13  | Báo giá giữ nguyên phiên bản cũ khi đàm phán | 6    | [x]                                                            |
+| Khác | T15–T17, T19, T20, T24, T25                  | 7–10 | [ ]                                                            |

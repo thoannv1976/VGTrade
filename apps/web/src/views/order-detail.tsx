@@ -25,6 +25,7 @@ import { useLocale } from '@/i18n/locale-provider';
 import { useAuth } from '@/lib/auth-context';
 import { fmt, fromInput } from '@/lib/money';
 import { useApi } from '@/lib/use-api';
+import { PdfButton } from './b2b/common';
 
 export interface Order {
   id: string;
@@ -42,8 +43,16 @@ export interface Order {
   shippingMinor: number;
   totalMinor: number;
   refundedMinor: number;
+  type?: 'B2C' | 'B2B' | 'B2B_SAMPLE';
+  rfqId?: string;
+  quotationVersion?: number;
+  proformaInvoiceId?: string;
+  paymentId?: string;
+  incoterm?: string;
+  namedPlace?: string;
+  paymentTerms?: string;
   items: {
-    productId: string;
+    productId: string | null;
     sku: string;
     name: { en: string; vi?: string };
     quantity: number;
@@ -105,10 +114,51 @@ export function StatusBadges({
 
 const CARRIERS = ['DHL', 'FEDEX', 'UPS', 'EMS', 'VNPOST'];
 
+function B2bOrderInfo({ o, isBuyer }: { o: Order; isBuyer: boolean }) {
+  const t = useTranslations('b2b');
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border bg-white p-3 text-sm">
+      <Badge variant="secondary">
+        {o.type === 'B2B_SAMPLE' ? t('sampleOrder') : t('b2bOrder')}
+      </Badge>
+      {o.incoterm && (
+        <span>
+          {t('incoterm')}: <b>{o.incoterm}</b> {o.namedPlace} (Incoterms® 2020)
+        </span>
+      )}
+      {o.paymentTerms && o.type === 'B2B' && (
+        <span>
+          {t('paymentTerms')}: {t(`paymentTermsList.${o.paymentTerms}`)}
+        </span>
+      )}
+      {o.rfqId && (
+        <Link
+          href={
+            isBuyer ? `/buyer/rfqs/${o.rfqId}` : `/seller/rfqs/${o.rfqId}?company=${o.companyId}`
+          }
+          className="text-brand underline"
+        >
+          {t('fromQuotation')} v{o.quotationVersion}
+        </Link>
+      )}
+      {o.proformaInvoiceId && (
+        <span className="ml-auto flex items-center gap-2">
+          {t('proformaInvoice')}
+          <PdfButton
+            path={`/documents/${o.proformaInvoiceId}/pdf`}
+            filename={`proforma-${o.number}.pdf`}
+          />
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function OrderDetail() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations('orders');
   const tc = useTranslations('cart');
+  const tb = useTranslations('b2b');
   const format = useFormatter();
   const { locale } = useLocale();
   const { call } = useAuth();
@@ -173,6 +223,7 @@ export function OrderDetail() {
           {o.companyName} · {o.buyerName} · {date(o.createdAt)}
         </span>
       </div>
+      {o.type && o.type !== 'B2C' && <B2bOrderInfo o={o} isBuyer={isBuyer} />}
       <ApiErrorAlert error={error} />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
@@ -191,13 +242,17 @@ export function OrderDetail() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {o.items.map((i) => (
-                    <TableRow key={i.sku}>
+                  {o.items.map((i, k) => (
+                    <TableRow key={`${i.sku}-${k}`}>
                       <TableCell className="font-mono text-xs">{i.sku}</TableCell>
                       <TableCell>
-                        <Link href={`/products/${i.productId}`} className="hover:underline">
-                          {name(i.name)}
-                        </Link>
+                        {i.productId ? (
+                          <Link href={`/products/${i.productId}`} className="hover:underline">
+                            {name(i.name)}
+                          </Link>
+                        ) : (
+                          name(i.name)
+                        )}
                       </TableCell>
                       <TableCell className="text-right">{i.quantity}</TableCell>
                       <TableCell className="text-right">
@@ -214,7 +269,7 @@ export function OrderDetail() {
                 </div>
                 <div className="flex justify-between">
                   <dt>
-                    {t('shipping')} ({o.carrier})
+                    {o.type && o.type !== 'B2C' ? tb('extras') : `${t('shipping')} (${o.carrier})`}
                   </dt>
                   <dd>{money(o.shippingMinor)}</dd>
                 </div>
@@ -280,6 +335,14 @@ export function OrderDetail() {
         <div className="space-y-4">
           <Card>
             <CardContent className="flex flex-col gap-2 pt-6">
+              {isBuyer && o.status === 'PENDING' && o.paymentStatus === 'UNPAID' && o.paymentId ? (
+                <Button
+                  nativeButton={false}
+                  render={<Link href={`/checkout/pay/${o.paymentId}`} />}
+                >
+                  {t('payNow')}
+                </Button>
+              ) : null}
               {can('orders.manage') && o.status === 'CONFIRMED' ? (
                 <Button disabled={busy} onClick={() => void run('process')}>
                   {t('process')}
@@ -422,7 +485,10 @@ function ReviewForm({ order }: { order: Order }) {
       </CardHeader>
       <CardContent className="space-y-3">
         {order.items
-          .filter((i) => !done.includes(i.productId))
+          .filter(
+            (i): i is typeof i & { productId: string } =>
+              !!i.productId && !done.includes(i.productId),
+          )
           .map((i) => (
             <form
               key={i.productId}

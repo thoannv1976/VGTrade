@@ -22,6 +22,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SellerB2bTab } from './b2b/seller-b2b';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/auth-context';
 import { useApi } from '@/lib/use-api';
@@ -196,6 +197,7 @@ export function CompanyWorkspace() {
           <TabsTrigger value="products">{tp('tab')}</TabsTrigger>
           <TabsTrigger value="inventory">{ti('tab')}</TabsTrigger>
           <TabsTrigger value="orders">{to('seller')}</TabsTrigger>
+          <TabsTrigger value="b2b">B2B</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
           <Overview d={d} onChange={detail.reload} />
@@ -227,6 +229,9 @@ export function CompanyWorkspace() {
         </TabsContent>
         <TabsContent value="orders">
           <SellerOrdersTab companyId={d.company.id} />
+        </TabsContent>
+        <TabsContent value="b2b">
+          <SellerB2bTab companyId={companyId} />
         </TabsContent>
         <TabsContent value="store">
           <StoreBuilder

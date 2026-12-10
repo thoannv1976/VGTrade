@@ -7,6 +7,11 @@ import { FirebaseModule } from './firebase/firebase.module.js';
 import { AdminController } from './modules/admin/admin.controller.js';
 import { AdminService } from './modules/admin/admin.service.js';
 import { AuditModule } from './modules/audit/audit.module.js';
+import { B2bController, ChatController } from './modules/b2b/b2b.controller.js';
+import { ChatService } from './modules/b2b/chat.service.js';
+import { NotificationsService } from './modules/b2b/notifications.service.js';
+import { QuotationsService } from './modules/b2b/quotations.service.js';
+import { RfqsService } from './modules/b2b/rfqs.service.js';
 import { CartService } from './modules/commerce/cart.service.js';
 import { CartController, OrdersController } from './modules/commerce/commerce.controller.js';
 import { OrdersService } from './modules/commerce/orders.service.js';
@@ -73,11 +78,17 @@ export class AppModule {
         MarketplaceController,
         CartController,
         OrdersController,
+        B2bController,
+        ChatController,
       ],
       providers: [
         { provide: APP_ENV, useValue: env },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         UsersService,
+        NotificationsService,
+        RfqsService,
+        QuotationsService,
+        ChatService,
         TenancyService,
         MembershipsService,
         ImportsService,

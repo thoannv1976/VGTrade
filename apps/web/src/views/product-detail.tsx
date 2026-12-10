@@ -265,15 +265,32 @@ export function ProductDetail() {
             </div>
           ) : null}
           <BuyBox productId={p.id} baseSku={p.sku} variants={p.variants} unit={unit} />
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button disabled variant="outline" title={t('comingB2B')}>
-              <FileText className="size-4" /> {t('requestQuote')}
-            </Button>
-            <Button disabled variant="outline" title={t('comingB2B')}>
-              <Mail className="size-4" /> {t('contactSupplier')}
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">{t('comingB2B')}</p>
+          {supplier ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={
+                  <Link
+                    href={`/buyer/rfqs/new?${new URLSearchParams({ companyId: supplier.id, company: supplier.name, productId: p.id, name: loc(p.name), categoryId: category?.id ?? '' })}`}
+                  />
+                }
+              >
+                <FileText className="size-4" /> {t('requestQuote')}
+              </Button>
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={
+                  <Link
+                    href={`/buyer/messages/new?${new URLSearchParams({ companyId: supplier.id, company: supplier.name, productId: p.id })}`}
+                  />
+                }
+              >
+                <Mail className="size-4" /> {t('contactSupplier')}
+              </Button>
+            </div>
+          ) : null}
           {supplier ? (
             <Card>
               <CardContent className="flex items-center gap-3 pt-6">

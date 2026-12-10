@@ -6,6 +6,7 @@ import type { CheckoutInput } from '@vgtrade/validation';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { AuthenticatedPrincipal } from '../../auth/auth.types.js';
 import { AuthorizationService } from '../../auth/authorization.service.js';
+import { nextNumber } from '../../common/counters.js';
 import { Conflict, Forbidden, Invalid, NotFound } from '../../common/errors.js';
 import { newId, serverNow, withId } from '../../common/firestore.js';
 import { APP_ENV, type AppEnv } from '../../config/env.js';
@@ -54,16 +55,6 @@ export class OrdersService {
     const snap = await this.db.collection('orders').doc(id).get();
     if (!snap.exists) throw NotFound('Order');
     return withId(snap.id, snap.data() as OrderDoc);
-  }
-
-  private async nextNumber(): Promise<string> {
-    const ref = this.db.collection('counters').doc('orders');
-    const n = await this.db.runTransaction(async (tx) => {
-      const cur = ((await tx.get(ref)).get('value') as number | undefined) ?? 0;
-      tx.set(ref, { value: cur + 1 });
-      return cur + 1;
-    });
-    return `VG-${new Date().getFullYear()}-${String(n).padStart(6, '0')}`;
   }
 
   // ------------------------------------------------------------------ checkout
@@ -193,7 +184,7 @@ export class OrdersService {
       const id = newId('ord');
       orderIds.push(id);
       batch.set(this.db.collection('orders').doc(id), {
-        number: await this.nextNumber(),
+        number: await nextNumber(this.db, 'orders', 'VG'),
         groupId,
         type: 'B2C',
         buyerUid: p.uid,
