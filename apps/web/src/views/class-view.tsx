@@ -1,0 +1,268 @@
+'use client';
+
+import { useParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { ApiErrorAlert } from '@/components/api-error';
+import { PageShell } from '@/components/require-auth';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/lib/auth-context';
+import { isPlatformStaff } from '@/lib/roles';
+import { useApi } from '@/lib/use-api';
+import { ImportWizard } from './import-wizard';
+import { RoleBadges, StatusBadge } from './labels';
+
+export interface ClassInfo {
+  id: string;
+  tenantId: string;
+  code: string;
+  name: string;
+  status: string;
+  studentCount: number;
+  settings: { teamSizeMin: number; teamSizeMax: number };
+}
+
+interface Member {
+  membershipId: string;
+  userId: string;
+  roles: string[];
+  email: string | null;
+  fullName: string | null;
+  accountStatus: string | null;
+  studentId: string | null;
+  group: string | null;
+  company: string | null;
+  companyRole: string | null;
+}
+
+export function ClassView() {
+  const { classId } = useParams<{ classId: string }>();
+  const t = useTranslations('edu');
+  const tc = useTranslations('common');
+  const { me, memberships } = useAuth();
+  const cls = useApi<ClassInfo>(`/classes/${classId}`);
+
+  // UI hint only: who may manage this class. The API decides.
+  const mine = memberships.filter(
+    (m) => m.classId === classId || (m.tenantId === cls.data?.tenantId && m.scopeType !== 'CLASS'),
+  );
+  const canManage =
+    (me && isPlatformStaff(me)) ||
+    mine.some((m) =>
+      m.roles.some((r) => ['LECTURER', 'UNIVERSITY_ADMIN', 'FACULTY_ADMIN'].includes(r)),
+    );
+  const canAddLecturer =
+    (me && isPlatformStaff(me)) ||
+    mine.some((m) => m.roles.some((r) => ['UNIVERSITY_ADMIN', 'FACULTY_ADMIN'].includes(r)));
+
+  if (cls.error)
+    return (
+      <PageShell title={t('classInfo')}>
+        <ApiErrorAlert error={cls.error} />
+      </PageShell>
+    );
+  if (!cls.data) return <PageShell title={tc('loading')}>{null}</PageShell>;
+  const c = cls.data;
+
+  return (
+    <PageShell title={`${c.code} – ${c.name}`}>
+      <div className="mb-6 flex flex-wrap gap-3 text-sm text-muted-foreground">
+        <StatusBadge status={c.status} />
+        <span>{t('studentCount', { count: c.studentCount })}</span>
+        <span>{t('teamSize', { min: c.settings.teamSizeMin, max: c.settings.teamSizeMax })}</span>
+      </div>
+      {canManage ? (
+        <Tabs defaultValue="members">
+          <TabsList>
+            <TabsTrigger value="members">{t('members')}</TabsTrigger>
+            <TabsTrigger value="import">{t('import')}</TabsTrigger>
+            <TabsTrigger value="add">{t('addMember')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="members">
+            <MembersTable classId={classId} onChange={cls.reload} />
+          </TabsContent>
+          <TabsContent value="import">
+            <ImportWizard classInfo={c} onImported={cls.reload} />
+          </TabsContent>
+          <TabsContent value="add">
+            <AddMember
+              classId={classId}
+              allowLecturer={Boolean(canAddLecturer)}
+              onAdded={cls.reload}
+            />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <Card>
+          <CardContent className="py-6 text-sm text-muted-foreground">
+            <RoleBadges roles={mine.flatMap((m) => m.roles)} />
+          </CardContent>
+        </Card>
+      )}
+    </PageShell>
+  );
+}
+
+function MembersTable({ classId, onChange }: { classId: string; onChange: () => void }) {
+  const t = useTranslations('edu');
+  const tc = useTranslations('common');
+  const tr = useTranslations('roles');
+  const { call } = useAuth();
+  const members = useApi<Member[]>(`/classes/${classId}/members`);
+  const [filter, setFilter] = useState('');
+  const rows = (members.data ?? []).filter((m) =>
+    `${m.studentId} ${m.fullName} ${m.email} ${m.group} ${m.company}`
+      .toLowerCase()
+      .includes(filter.toLowerCase()),
+  );
+
+  return (
+    <div className="mt-4 space-y-3">
+      <ApiErrorAlert error={members.error} />
+      <Input
+        placeholder="Search…"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+        className="max-w-sm"
+      />
+      <div className="rounded-md border bg-white">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('studentId')}</TableHead>
+              <TableHead>{tc('name')}</TableHead>
+              <TableHead>{tc('email')}</TableHead>
+              <TableHead>{t('role')}</TableHead>
+              <TableHead>{t('group')}</TableHead>
+              <TableHead>{t('company')}</TableHead>
+              <TableHead>{t('companyRole')}</TableHead>
+              <TableHead>{t('account')}</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((m) => (
+              <TableRow key={m.membershipId}>
+                <TableCell className="font-mono text-xs">{m.studentId}</TableCell>
+                <TableCell>{m.fullName}</TableCell>
+                <TableCell className="text-xs">{m.email}</TableCell>
+                <TableCell>
+                  <RoleBadges roles={m.roles} />
+                </TableCell>
+                <TableCell>{m.group}</TableCell>
+                <TableCell>{m.company}</TableCell>
+                <TableCell>{m.companyRole ? tr(m.companyRole) : ''}</TableCell>
+                <TableCell>
+                  <StatusBadge status={m.accountStatus} />
+                </TableCell>
+                <TableCell>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={async () => {
+                      if (
+                        !window.confirm(t('revokeConfirm', { name: m.fullName ?? m.email ?? '' }))
+                      )
+                        return;
+                      try {
+                        await call(`/memberships/${m.membershipId}`, { method: 'DELETE' });
+                        await members.reload();
+                        onChange();
+                      } catch (err) {
+                        toast.error((err as Error).message);
+                      }
+                    }}
+                  >
+                    {t('revoke')}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      {members.loading ? <p className="text-sm text-muted-foreground">{tc('loading')}</p> : null}
+    </div>
+  );
+}
+
+function AddMember({
+  classId,
+  allowLecturer,
+  onAdded,
+}: {
+  classId: string;
+  allowLecturer: boolean;
+  onAdded: () => void;
+}) {
+  const t = useTranslations('edu');
+  const tc = useTranslations('common');
+  const tr = useTranslations('roles');
+  const { call } = useAuth();
+  const [error, setError] = useState<unknown>();
+  const roles = ['STUDENT', 'TEACHING_ASSISTANT', ...(allowLecturer ? ['LECTURER'] : [])];
+  return (
+    <Card className="mt-4 max-w-lg">
+      <CardHeader>
+        <CardTitle>{t('addMember')}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="space-y-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const f = new FormData(form);
+            setError(undefined);
+            try {
+              await call('/memberships', {
+                method: 'POST',
+                body: JSON.stringify({
+                  email: String(f.get('email')),
+                  fullName: String(f.get('fullName')) || undefined,
+                  scopeType: 'CLASS',
+                  scopeId: classId,
+                  roles: [String(f.get('role'))],
+                }),
+              });
+              toast.success(t('memberAdded'));
+              form.reset();
+              onAdded();
+            } catch (err) {
+              setError(err);
+            }
+          }}
+        >
+          <Input name="email" type="email" placeholder={tc('email')} required />
+          <Input name="fullName" placeholder={tc('name')} maxLength={120} />
+          <select
+            name="role"
+            className="h-9 w-full rounded-md border bg-white px-2 text-sm"
+            defaultValue="STUDENT"
+            aria-label={t('role')}
+          >
+            {roles.map((r) => (
+              <option key={r} value={r}>
+                {tr(r)}
+              </option>
+            ))}
+          </select>
+          <ApiErrorAlert error={error} />
+          <Button type="submit">{tc('add')}</Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

@@ -2,17 +2,30 @@
 
 ## 1. Chạy cục bộ (không cần tài khoản cloud)
 
-Yêu cầu: Node ≥ 24, pnpm 10, Java 21 (cho Firebase Emulator), firebase CLI.
+Yêu cầu: Node ≥ 24, pnpm 10, Java 21+ (Firebase Emulator). `firebase-tools` đã nằm trong devDependencies.
 
 ```bash
 pnpm install
 pnpm build
-pnpm emulators            # Auth :9099, Firestore :8080, Storage :9199, UI :4000
-pnpm --filter @vgtrade/api dev   # http://localhost:8081/api/v1  (Swagger: /api/docs)
-pnpm --filter @vgtrade/web dev   # http://localhost:3000
+pnpm emulators          # terminal 1 – Auth :9098, Firestore :8085, Storage :9198, UI http://localhost:4001
+pnpm seed:dev           # terminal 2 – dữ liệu demo; mật khẩu ngẫu nhiên → demo-accounts.local.txt (không commit)
+pnpm --filter @vgtrade/api start   # terminal 2 – http://localhost:8081/api/v1 (Swagger: /api/docs)
+pnpm --filter @vgtrade/web dev     # terminal 3 – http://localhost:3000
 ```
 
-Sao chép `.env.example` thành `apps/api/.env` và `apps/web/.env.local` khi cần đổi cấu hình.
+- Project `demo-vgtrade` chỉ nói chuyện với emulator, không đụng cloud. Email (đặt mật khẩu, xác thực) xem trong
+  Emulator UI → Authentication.
+- `pnpm emulators:resume` khởi động lại với dữ liệu đã lưu ở `.emulator-data/`.
+- Cổng dev khác cổng mặc định của Firebase để không đụng các dự án khác trên cùng máy; bộ test dùng
+  `firebase.test.json` (cổng 18080/19099/19199).
+
+## Kiểm thử
+
+```bash
+pnpm test         # unit + e2e (không cần emulator)
+pnpm test:rules   # Firestore/Storage rules trên emulator
+pnpm test:int     # API tích hợp trên emulator (T01, T03, T04, T05, T18, T21, T22…)
+```
 
 ## 2. Môi trường cloud
 

@@ -26,9 +26,11 @@ docs/           PRD, ARCHITECTURE, DATABASE, RBAC, API, SECURITY, DEPLOYMENT, TA
 
 - `pnpm install` – cài đặt
 - `pnpm build | lint | typecheck | test` – qua Turborepo
-- `pnpm test:rules` – chạy test Security Rules (cần Java + firebase CLI)
-- `pnpm emulators` – Firebase Emulator Suite (project `demo-vgtrade`, không đụng cloud)
-- `pnpm --filter @vgtrade/api dev`, `pnpm --filter @vgtrade/web dev`
+- `pnpm test:rules` – test Security Rules trên emulator (cần Java)
+- `pnpm test:int` – test tích hợp API trên emulator (cổng riêng trong `firebase.test.json`)
+- `pnpm emulators` – Firebase Emulator Suite cho dev (project `demo-vgtrade`, cổng 9098/8085/9198, UI 4001)
+- `pnpm seed:dev` – dữ liệu demo trên emulator dev; mật khẩu → `demo-accounts.local.txt` (git-ignored)
+- `pnpm --filter @vgtrade/api start` (sau build), `pnpm --filter @vgtrade/web dev`
 
 ## Quy tắc bắt buộc
 
@@ -46,6 +48,12 @@ docs/           PRD, ARCHITECTURE, DATABASE, RBAC, API, SECURITY, DEPLOYMENT, TA
 8. **Dữ liệu mô phỏng/AI** luôn gắn `simulated: true`, không lẫn vào số liệu thương mại thật.
 9. **Không commit bí mật.** Repo GitHub là PUBLIC. Secret ở Secret Manager / `.env` cục bộ (bị ignore).
 10. Không đánh dấu hoàn thành trong `docs/TASKS.md` khi chưa có backend + lưu trữ + test pass.
+
+## Mẫu module API
+
+Controller parse body bằng Zod (`parse(Schema, body)`) → service gọi `authz.assert(principal, permission, scope)`
+với scope lấy từ **bản ghi trong DB** → ghi dữ liệu → `audit.log(...)`. Thêm test tích hợp vào
+`apps/api/test/integration/` cho mọi đường đi phân quyền mới.
 
 ## Quy ước code
 

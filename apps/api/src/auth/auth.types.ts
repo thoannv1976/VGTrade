@@ -4,13 +4,17 @@ import type { PlatformRole } from '@vgtrade/types';
 export interface VerifiedToken {
   uid: string;
   email?: string;
+  name?: string;
   emailVerified: boolean;
   platformRoles: PlatformRole[];
 }
 
 export interface AuthenticatedPrincipal extends Principal {
   email?: string;
+  name?: string;
   emailVerified: boolean;
+  /** false when no users/{uid} profile exists yet (first sign-in). */
+  hasProfile: boolean;
   memberships: (MembershipLike & { id: string })[];
 }
 

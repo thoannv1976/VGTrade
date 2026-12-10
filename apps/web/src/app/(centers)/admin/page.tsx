@@ -1,22 +1,13 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/coming-soon';
+import { RequireAuth } from '@/components/require-auth';
+import { AdminHome } from '@/views/admin-home';
 
-export const metadata: Metadata = { title: 'Platform Admin' };
+export const metadata: Metadata = { title: 'Administration' };
 
-export default function AdminPage() {
+export default function Page() {
   return (
-    <ComingSoon
-      title="Platform Admin"
-      phase="Phase 1, 9"
-      description="Multi-tenant administration across universities, users, roles and catalogue."
-      items={[
-        'Universities & faculties',
-        'Users & account lifecycle',
-        'Roles & scoped permissions',
-        'Categories & markets',
-        'Product moderation',
-        'Audit log',
-      ]}
-    />
+    <RequireAuth>
+      <AdminHome />
+    </RequireAuth>
   );
 }

@@ -26,6 +26,8 @@ export class FirestorePrincipalLoader implements PrincipalLoader {
     return {
       uid: token.uid,
       email: token.email,
+      name: token.name,
+      hasProfile: userSnap.exists,
       emailVerified: token.emailVerified,
       status,
       platformRoles: token.platformRoles,

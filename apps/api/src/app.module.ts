@@ -1,9 +1,22 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
 import { APP_ENV, type AppEnv } from './config/env.js';
 import { FirebaseModule } from './firebase/firebase.module.js';
+import { AdminController } from './modules/admin/admin.controller.js';
+import { AdminService } from './modules/admin/admin.service.js';
+import { AuditModule } from './modules/audit/audit.module.js';
 import { HealthController } from './modules/health/health.controller.js';
+import { ImportsController } from './modules/imports/imports.controller.js';
+import { ImportsService } from './modules/imports/imports.service.js';
 import { MeController } from './modules/me/me.controller.js';
+import { MembershipsController } from './modules/memberships/memberships.controller.js';
+import { MembershipsService } from './modules/memberships/memberships.service.js';
+import { TenancyController } from './modules/tenancy/tenancy.controller.js';
+import { TenancyService } from './modules/tenancy/tenancy.service.js';
+import { UsersController } from './modules/users/users.controller.js';
+import { UsersService } from './modules/users/users.service.js';
 
 @Module({})
 export class AppModule {
@@ -11,9 +24,33 @@ export class AppModule {
     return {
       module: AppModule,
       global: true,
-      imports: [FirebaseModule, AuthModule],
-      controllers: [HealthController, MeController],
-      providers: [{ provide: APP_ENV, useValue: env }],
+      imports: [
+        // SEC09: per-IP rate limit; stricter limits on expensive routes via @Throttle.
+        ThrottlerModule.forRoot({
+          throttlers: [{ name: 'default', ttl: 60_000, limit: env.RATE_LIMIT_PER_MINUTE }],
+        }),
+        FirebaseModule,
+        AuditModule,
+        AuthModule,
+      ],
+      controllers: [
+        HealthController,
+        MeController,
+        UsersController,
+        TenancyController,
+        MembershipsController,
+        ImportsController,
+        AdminController,
+      ],
+      providers: [
+        { provide: APP_ENV, useValue: env },
+        { provide: APP_GUARD, useClass: ThrottlerGuard },
+        UsersService,
+        TenancyService,
+        MembershipsService,
+        ImportsService,
+        AdminService,
+      ],
       exports: [APP_ENV],
     };
   }

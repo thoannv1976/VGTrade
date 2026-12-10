@@ -18,18 +18,25 @@ Quy ước: `[x]` = đã có code + test pass; `[ ]` = chưa làm; `[~]` = làm 
 **Hạn chế đã biết:** chưa có shadcn/ui và next-intl (đưa vào GĐ 1 khi dựng form & giao diện song ngữ);
 chưa thêm Firebase vào project `vgtrade` trên cloud (chờ xác nhận region).
 
-## GĐ 1 – Quản lý người dùng & đa tổ chức
+## GĐ 1 – Quản lý người dùng & đa tổ chức ✅
 
-- [ ] Đăng ký / đăng nhập (email + Google) / đăng xuất / quên mật khẩu / xác thực email (web)
-- [ ] `users`, vòng đời tài khoản + revoke refresh token khi khóa (SEC16)
-- [ ] Trường, khoa, học kỳ, môn, lớp (API + màn hình admin/trường)
-- [ ] Membership: cấp / thu hồi theo phạm vi, `GET /me/memberships`
-- [ ] Custom claims `platformRoles` + script bootstrap SUPER_ADMIN
-- [ ] Import sinh viên Excel/CSV: preview, lỗi từng dòng, trùng mã SV/email, lời mời (T01, T21)
-- [ ] Audit log, lịch sử đăng nhập (SEC13)
-- [ ] Rate limiting (SEC09)
-- [ ] shadcn/ui, next-intl (EN/VI)
-- [ ] Test: T01, T03, T04, T05, T18, T21, T22 (API trên emulator)
+- [x] Web: đăng ký, đăng nhập email/mật khẩu, đăng xuất, quên mật khẩu, kích hoạt tài khoản được mời, xác thực email
+- [~] Đăng nhập Google: đã có nút + luồng Firebase; chưa test tự động (cần bật provider Google trên project thật)
+- [x] Hồ sơ `users`, vòng đời `INVITED → PENDING_VERIFICATION → ACTIVE → SUSPENDED → ARCHIVED`; khóa = vô hiệu hóa Firebase user + thu hồi refresh token (SEC16)
+- [x] Trường, khoa, học kỳ, môn, lớp học phần – API + màn hình quản trị trường
+- [x] Membership theo phạm vi: cấp (mời bằng email) / thu hồi, chống leo thang đặc quyền, `GET /me/memberships`
+- [x] Vai trò sàn qua custom claims (`PUT /admin/users/:uid/platform-roles`, chỉ SUPER_ADMIN cấp SUPER_ADMIN)
+- [~] Tạo SUPER_ADMIN đầu tiên: có trong `seed:dev` (emulator); script cho project cloud làm ở GĐ 10
+- [x] Import sinh viên .csv/.xlsx: tiêu đề Anh/Việt, xem trước, lỗi từng dòng, trùng trong file, trùng mã SV/email với dữ liệu có sẵn, kiểm tra mã lớp, commit lại có kiểm tra lại, không ghi đè tài khoản có sẵn
+- [~] Lời mời: hệ thống KHÔNG tự gửi email; sinh viên vào `/activate` nhập email → Firebase gửi link đặt mật khẩu (Firebase gửi email này khi chạy trên cloud)
+- [x] Audit log theo trường (`GET /admin/audit-logs`), lịch sử đăng nhập (`/me/login-events`) (SEC13)
+- [x] Rate limiting toàn cục + giới hạn riêng cho import (SEC09)
+- [x] shadcn/ui, giao diện song ngữ EN/VI (next-intl) cho toàn bộ màn hình GĐ 0–1
+- [x] `pnpm seed:dev`: dữ liệu demo trên emulator (1 trường, 1 lớp, 30 SV, tài khoản admin/trường/giảng viên/3 SV, mật khẩu ngẫu nhiên)
+- [x] Test tích hợp API trên emulator: 22 test (T01, T03, T04, T05, T18, T21, T22 + leo thang đặc quyền, vai trò sàn, audit)
+
+**Hạn chế đã biết:** thông báo lỗi chi tiết từ API (vd. lỗi từng dòng import) hiện bằng tiếng Anh; nội dung song ngữ
+của sản phẩm làm ở GĐ 3–4; MFA cho vai trò nhạy cảm để V2.
 
 ## GĐ 2 – Nhóm, Công ty, Gian hàng
 
@@ -53,13 +60,15 @@ chưa thêm Firebase vào project `vgtrade` trên cloud (chờ xác nhận regio
 
 ## Ánh xạ kiểm thử nghiệm thu (T01–T25)
 
-| Mã   | Nội dung                                  | GĐ   | Trạng thái                                                              |
-| ---- | ----------------------------------------- | ---- | ----------------------------------------------------------------------- |
-| T03  | Sinh viên đăng nhập thấy đúng công ty     | 1    | [ ]                                                                     |
-| T04  | Truy cập công ty khác bị từ chối          | 0–2  | [~] tầng permissions + Rules đã test; còn test qua API                  |
-| T05  | Trường A truy cập trường B bị từ chối     | 0–1  | [~] tầng permissions đã test                                            |
-| T07  | Sản phẩm chưa duyệt không hiện            | 0–4  | [~] Rules đã test; còn API marketplace                                  |
-| T18  | Thu hồi quyền                             | 0–1  | [~] permissions + guard đã test; còn revoke token                       |
-| T22  | Đổi companyId trên request bị từ chối     | 0–1  | [~] permissions + Rules (không tự cấp membership) đã test; còn test API |
-| T23  | Training gọi API thanh toán thật bị chặn  | 0–5  | [~] API không khởi động LIVE khi chưa bật; còn PaymentProvider          |
-| Khác | T01, T02, T06, T08–T17, T19–T21, T24, T25 | 1–10 | [ ]                                                                     |
+| Mã   | Nội dung                                  | GĐ   | Trạng thái                                                     |
+| ---- | ----------------------------------------- | ---- | -------------------------------------------------------------- |
+| T01  | Import 300 sinh viên                      | 1    | [x] API + emulator                                             |
+| T03  | Sinh viên đăng nhập thấy đúng lớp/vai trò | 1    | [x] (đúng công ty: GĐ 2)                                       |
+| T04  | Truy cập lớp/công ty khác bị từ chối      | 0–2  | [x] lớp qua API; [ ] công ty (GĐ 2)                            |
+| T05  | Trường A truy cập trường B bị từ chối     | 0–1  | [x]                                                            |
+| T07  | Sản phẩm chưa duyệt không hiện            | 0–4  | [~] Rules đã test; còn API marketplace                         |
+| T18  | Thu hồi quyền                             | 0–1  | [x] thu hồi membership + khóa tài khoản/thu hồi token          |
+| T21  | Import file lỗi không làm hỏng dữ liệu    | 1    | [x]                                                            |
+| T22  | Đổi id phạm vi trên request bị từ chối    | 0–2  | [x] classId/scopeId; [ ] companyId (GĐ 2)                      |
+| T23  | Training gọi API thanh toán thật bị chặn  | 0–5  | [~] API không khởi động LIVE khi chưa bật; còn PaymentProvider |
+| Khác | T02, T06, T08–T17, T19, T20, T24, T25     | 2–10 | [ ]                                                            |

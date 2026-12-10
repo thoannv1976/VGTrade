@@ -17,6 +17,7 @@ export class FirebaseTokenVerifier implements TokenVerifier {
     return {
       uid: decoded.uid,
       email: decoded.email,
+      name: typeof decoded['name'] === 'string' ? (decoded['name'] as string) : undefined,
       emailVerified: decoded.email_verified ?? false,
       platformRoles,
     };

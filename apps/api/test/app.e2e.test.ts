@@ -35,7 +35,7 @@ const fakeVerifier: TokenVerifier = {
 
 const fakeLoader: PrincipalLoader = {
   async load(token) {
-    return { ...token, status: statuses[token.uid]!, memberships: [] };
+    return { ...token, status: statuses[token.uid]!, hasProfile: false, memberships: [] };
   },
 };
 

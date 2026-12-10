@@ -56,3 +56,24 @@ Mã lỗi: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `VALIDATION_
 | 9   | GET            | `/analytics/company/:id`                                             | Phân tích                      |
 
 Bảng này được cập nhật khi mỗi endpoint được triển khai thật (đánh dấu trong `TASKS.md`).
+
+## Đã triển khai (GĐ 0–1)
+
+| Method   | Endpoint                                                  | Quyền                                                      |
+| -------- | --------------------------------------------------------- | ---------------------------------------------------------- |
+| GET      | `/health`                                                 | công khai                                                  |
+| GET      | `/me` · POST `/me/activate`                               | đã đăng nhập (kể cả chưa kích hoạt)                        |
+| PATCH    | `/me` · GET `/me/memberships` · GET `/me/login-events`    | ACTIVE                                                     |
+| POST     | `/me/login-events`                                        | đã đăng nhập                                               |
+| POST/GET | `/universities`                                           | `tenants.manage` / theo membership                         |
+| GET      | `/universities/:id`                                       | `university.read` hoặc có membership trong trường          |
+| POST/GET | `/universities/:id/faculties` · `/semesters` · `/courses` | `faculties.manage` · `semesters.manage` · `courses.manage` |
+| POST/GET | `/universities/:id/classes`                               | `classes.manage` / lọc theo membership                     |
+| GET      | `/classes/:id` · PATCH `/classes/:id/status`              | `class.read` · `class.manage`                              |
+| GET      | `/classes/:id/members`                                    | `students.read`                                            |
+| POST     | `/classes/:id/students/import/preview` · `/:jobId/commit` | `students.import` (lớp ACTIVE)                             |
+| POST     | `/memberships` · DELETE `/memberships/:id`                | theo vai trò được cấp (xem `ROLE_GRANT_PERMISSION`)        |
+| GET      | `/universities/:id/users` · `/users/:uid`                 | `users.read`                                               |
+| PATCH    | `/users/:uid/status`                                      | `users.manage` trên mọi trường của người đó                |
+| PUT      | `/admin/users/:uid/platform-roles`                        | `roles.manage`; SUPER_ADMIN cho SUPER_ADMIN                |
+| GET      | `/admin/audit-logs?tenantId=`                             | `audit.read`                                               |

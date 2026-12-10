@@ -12,14 +12,18 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-vgtrade \"pnpm --filter @vgtrade/security-tests rules\"",
-    "emulators": "firebase emulators:start --project demo-vgtrade --import=./.emulator-data --export-on-exit",
+    "test:rules": "firebase emulators:exec --config firebase.test.json --only firestore,storage --project demo-vgtrade \"pnpm --filter @vgtrade/security-tests rules\"",
+    "emulators": "firebase emulators:start --project demo-vgtrade --export-on-exit=./.emulator-data",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:int": "pnpm --filter @vgtrade/api test:int",
+    "seed:dev": "pnpm --filter @vgtrade/api build && pnpm --filter @vgtrade/api seed:dev",
+    "emulators:resume": "firebase emulators:start --project demo-vgtrade --import=./.emulator-data --export-on-exit"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
+    "firebase-tools": "^15.39.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "tsup": "^9.0.0",

@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { AppEnv } from './config/env.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
@@ -8,6 +9,9 @@ export const API_PREFIX = 'api/v1';
 
 /** Shared HTTP configuration for main.ts and e2e tests. */
 export function configureApp(app: INestApplication, env: AppEnv): INestApplication {
+  // Student import files are sent as base64 JSON (≤ 2 MB file → ≈ 2.7 MB body).
+  (app as NestExpressApplication).useBodyParser('json', { limit: '4mb' });
+  (app as NestExpressApplication).set('trust proxy', 1); // Cloud Run front end → real client IP
   app.use(requestIdMiddleware);
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalFilters(new HttpExceptionFilter());

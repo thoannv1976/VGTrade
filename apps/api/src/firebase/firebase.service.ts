@@ -13,6 +13,7 @@ import { APP_ENV, type AppEnv } from '../config/env.js';
 @Injectable()
 export class FirebaseService {
   readonly app: App;
+  private db?: Firestore;
 
   constructor(@Inject(APP_ENV) env: AppEnv) {
     this.app = getApps()[0] ?? initializeApp({ projectId: env.FIREBASE_PROJECT_ID });
@@ -23,6 +24,14 @@ export class FirebaseService {
   }
 
   get firestore(): Firestore {
-    return getFirestore(this.app);
+    if (!this.db) {
+      this.db = getFirestore(this.app);
+      try {
+        this.db.settings({ ignoreUndefinedProperties: true });
+      } catch {
+        // settings() may only be called once per process; already applied.
+      }
+    }
+    return this.db;
   }
 }

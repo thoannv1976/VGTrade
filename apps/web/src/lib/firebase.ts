@@ -26,8 +26,15 @@ export function firebaseApp(): FirebaseApp {
 export function firebaseAuth(): Auth {
   if (!auth) {
     auth = getAuth(firebaseApp());
-    if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === 'true') {
-      connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    const demo = config.projectId.startsWith('demo-');
+    if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === 'true' || demo) {
+      connectAuthEmulator(
+        auth,
+        process.env.NEXT_PUBLIC_AUTH_EMULATOR_URL ?? 'http://127.0.0.1:9098',
+        {
+          disableWarnings: true,
+        },
+      );
     }
   }
   return auth;

@@ -10,6 +10,7 @@ export const EnvSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8081),
   APP_MODE: z.enum(['TRAINING', 'LIVE']).default('TRAINING'),
   LIVE_MODE_ENABLED: BoolString,
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   FIREBASE_PROJECT_ID: z.string().min(1).default('demo-vgtrade'),
   CORS_ORIGINS: z
     .string()

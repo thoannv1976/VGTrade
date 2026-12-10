@@ -13,7 +13,7 @@ export function ComingSoon({
 }) {
   return (
     <section className="mx-auto max-w-4xl px-4 py-16">
-      <p className="text-sm font-semibold uppercase tracking-wide text-accent">{phase}</p>
+      <p className="text-sm font-semibold uppercase tracking-wide text-vg-red">{phase}</p>
       <h1 className="mt-2 text-3xl font-bold text-brand">{title}</h1>
       <p className="mt-3 text-slate-600">{description}</p>
       <ul className="mt-6 grid gap-2 sm:grid-cols-2">

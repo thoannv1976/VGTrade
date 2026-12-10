@@ -65,7 +65,15 @@ export const COMPANY_POSITION_ALIASES: Record<string, (typeof COMPANY_POSITIONS)
 };
 
 export const StudentImportRowSchema = z.object({
-  studentId: z.string().trim().min(1, 'Student ID is required').max(40),
+  studentId: z
+    .string()
+    .trim()
+    .min(1, 'Student ID is required')
+    .max(40)
+    .regex(
+      /^[A-Za-z0-9._-]+$/,
+      'Student ID may only contain letters, digits, dot, dash, underscore',
+    ),
   fullName: z.string().trim().min(1, 'Full name is required').max(120),
   email: EmailSchema,
   group: z.string().trim().max(60).optional(),
@@ -92,4 +100,94 @@ export const CreateUniversitySchema = z.object({
 export const UpdateUserStatusSchema = z.object({
   status: AccountStatusSchema,
   reason: z.string().trim().max(500).optional(),
+});
+
+export const CreateFacultySchema = z.object({
+  name: z.string().trim().min(2).max(200),
+  code: z.string().trim().min(1).max(30),
+});
+
+export const CreateSemesterSchema = z
+  .object({
+    code: z.string().trim().min(2).max(40),
+    name: z.string().trim().min(2).max(120),
+    startDate: z.iso.date(),
+    endDate: z.iso.date(),
+  })
+  .refine((v) => v.endDate > v.startDate, {
+    message: 'endDate must be after startDate',
+    path: ['endDate'],
+  });
+
+export const CreateCourseSchema = z.object({
+  code: z.string().trim().min(2).max(30),
+  name: z.string().trim().min(2).max(200),
+  facultyId: IdSchema.optional(),
+  credits: z.number().int().min(0).max(20).optional(),
+});
+
+export const CreateClassSchema = z.object({
+  code: z.string().trim().min(2).max(40),
+  name: z.string().trim().min(2).max(200),
+  semesterId: IdSchema,
+  courseId: IdSchema,
+  teamSizeMin: z.number().int().min(1).max(20).default(4),
+  teamSizeMax: z.number().int().min(1).max(20).default(8),
+});
+
+export const UpdateClassStatusSchema = z.object({
+  status: z.enum(['ACTIVE', 'LOCKED', 'ARCHIVED']),
+});
+
+/** Roles that can be granted through POST /memberships (platform roles use custom claims). */
+export const GRANTABLE_ROLES = [
+  'UNIVERSITY_ADMIN',
+  'FACULTY_ADMIN',
+  'LECTURER',
+  'TEACHING_ASSISTANT',
+  'STUDENT',
+] as const;
+
+export const GrantMembershipSchema = z
+  .object({
+    userId: IdSchema.optional(),
+    email: EmailSchema.optional(),
+    fullName: z.string().trim().min(1).max(120).optional(),
+    scopeType: z.enum(['UNIVERSITY', 'FACULTY', 'CLASS']),
+    scopeId: IdSchema,
+    roles: z.array(z.enum(GRANTABLE_ROLES)).min(1).max(5),
+  })
+  .refine((v) => Boolean(v.userId) !== Boolean(v.email), {
+    message: 'Provide exactly one of userId or email',
+    path: ['userId'],
+  });
+export type GrantMembershipInput = z.infer<typeof GrantMembershipSchema>;
+
+export const SetPlatformRolesSchema = z.object({
+  roles: z
+    .array(
+      z.enum(['SUPER_ADMIN', 'PLATFORM_ADMIN', 'MODERATOR', 'PLATFORM_FINANCE', 'SUPPORT_AGENT']),
+    )
+    .max(5),
+});
+
+export const UpdateMeSchema = z.object({
+  fullName: z.string().trim().min(1).max(120).optional(),
+  preferredLanguage: LocaleSchema.optional(),
+});
+
+export const IMPORT_MAX_BYTES = 2 * 1024 * 1024;
+export const IMPORT_MAX_ROWS = 1500;
+
+export const ImportFileSchema = z.object({
+  fileName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .regex(/\.(csv|xlsx)$/i, 'Only .csv or .xlsx files are supported'),
+  contentBase64: z
+    .string()
+    .min(1)
+    .max(Math.ceil((IMPORT_MAX_BYTES * 4) / 3) + 4, 'File is larger than 2 MB'),
 });
