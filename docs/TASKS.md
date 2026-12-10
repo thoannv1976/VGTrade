@@ -76,6 +76,22 @@ chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video 
 **Hạn chế đã biết:** tìm kiếm toàn văn chưa có (GĐ 4); biến thể dùng chung kho theo SKU riêng nhưng giá vốn biến thể
 chỉ nhập qua API; chưa có upload ảnh hàng loạt.
 
+## GĐ 5 – Bán lẻ B2C, thanh toán & vận chuyển giả lập ✅
+
+- [x] Giỏ hàng nhiều nhà bán: giá tính lại ở server theo bậc số lượng và biến thể; cảnh báo không còn bán / không đủ hàng / không bán sang nước nhận; chặn mua của chính công ty mình
+- [x] Checkout: địa chỉ quốc tế, vận chuyển Tiêu chuẩn/Nhanh (bảng giá theo vùng, theo kg), chọn tiền tệ thanh toán, tách mỗi nhà bán một đơn, lưu tỷ giá + thời điểm vào đơn; quyết toán cho nhà bán bằng USD, phí sàn 5% (mô phỏng); Idempotency-Key
+- [x] Giữ hàng khi checkout, hoàn tác nếu một dòng thiếu hàng (T09); hàng đặt trước được giữ âm
+- [x] Lớp `PaymentProvider` + cổng giả lập: webhook ký HMAC-SHA256, kiểm tra số tiền & tiền tệ, chống xử lý trùng theo event id (T10, T11); chặn PayPal/thẻ thật ở TRAINING (T23); PayPal sandbox chưa cấu hình
+- [x] Trạng thái đơn / thanh toán / vận chuyển độc lập; thanh toán thất bại ⇒ hủy đơn, trả hàng về kho; người mua hủy checkout chưa trả tiền
+- [x] Người bán: xử lý (CEO/CSO/COO) → giao hãng (CEO/COO, xuất kho FEFO từ hàng đã giữ, mã vận đơn) → tracking mô phỏng (nhà bán hoặc giảng viên) → hoàn tất
+- [x] Hủy đơn đã thanh toán (người mua trước khi xử lý, nhà bán trước khi giao) kèm hoàn tiền tự động; yêu cầu trả hàng; hoàn tiền một phần/toàn bộ có kiểm tra quyền (CEO/CFO) và số tiền, Idempotency-Key (T14); sổ cái SALE / PLATFORM_FEE / REFUND
+- [x] Đánh giá sau khi giao (một lần/sản phẩm/đơn, ẩn danh một phần), điểm trung bình trên sản phẩm
+- [x] Web: giỏ hàng (biểu tượng trên header), checkout, cổng thanh toán giả lập, Đơn của tôi, chi tiết đơn (người mua & người bán), tab Đơn hàng trong Seller Center, nút Thêm vào giỏ / Mua ngay
+- [x] Test tích hợp: 16 test (T08, T09, T10, T11, T14, T23, vòng đời đơn, đánh giá, hủy, thanh toán thất bại)
+
+**Hạn chế đã biết:** đơn chưa thanh toán không tự hết hạn (cần Cloud Scheduler ở GĐ 10; hiện người mua tự hủy);
+thuế/phí nhập khẩu chưa mô phỏng; chưa có ví tiền ảo cho người mua (cổng giả lập thay thế); PayPal sandbox cần tài khoản developer.
+
 ## GĐ 4 – Sàn giao dịch ✅
 
 - [x] Trang chủ sàn: ô tìm kiếm có gợi ý, danh mục, sản phẩm nổi bật, sản phẩm theo thị trường (US, JP, EU, SG), nhà cung cấp
@@ -93,7 +109,6 @@ Sàn chưa SEO công khai vì chế độ TRAINING không công khai trên Inter
 
 ## GĐ 3 → GĐ 10
 
-- [ ] GĐ 5 – B2C: giỏ nhiều nhà bán, tách đơn, thanh toán & vận chuyển giả lập, webhook chống trùng, hoàn tiền (T08–T11, T14, T23)
 - [ ] GĐ 6 – B2B: RFQ, gợi ý nhà cung cấp, báo giá nhiều phiên bản, Incoterms, PDF, PI, chat (T12, T13)
 - [ ] GĐ 7 – Education Center: nhiệm vụ 15 tuần, rubric, chấm điểm, mô phỏng, bảng xếp hạng (T16, T17)
 - [ ] GĐ 8 – AI (Gemini): Business Coach, Buyer Simulation, viết/dịch nội dung, quota (T15, T19)
@@ -115,4 +130,4 @@ Sàn chưa SEO công khai vì chế độ TRAINING không công khai trên Inter
 | T22  | Đổi id phạm vi trên request bị từ chối    | 0–2  | [x] classId/scopeId; [ ] companyId (GĐ 2)                      |
 | T23  | Training gọi API thanh toán thật bị chặn  | 0–5  | [~] API không khởi động LIVE khi chưa bật; còn PaymentProvider |
 | T09  | Hai người đặt sản phẩm cuối cùng          | 3–5  | [~] giữ hàng đồng thời ở kho đã test; checkout GĐ 5            |
-| Khác | T08, T10–T17, T19, T20, T24, T25          | 4–10 | [ ]                                                            |
+| Khác | T12, T13, T15–T17, T19, T20, T24, T25     | 6–10 | [ ]                                                            |

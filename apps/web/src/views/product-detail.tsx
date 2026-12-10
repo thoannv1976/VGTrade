@@ -1,6 +1,12 @@
 'use client';
 
 import { FileText, Mail, Package, ShoppingCart, Store } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { errorMessage } from '@/components/api-error';
+import { notifyCartChanged } from '@/components/market/cart-link';
+import { Input } from '@/components/ui/input';
+import { useAuth } from '@/lib/auth-context';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -258,13 +264,8 @@ export function ProductDetail() {
               </div>
             </div>
           ) : null}
+          <BuyBox productId={p.id} baseSku={p.sku} variants={p.variants} unit={unit} />
           <div className="grid gap-2 sm:grid-cols-2">
-            <Button disabled title={t('comingB2C')}>
-              <ShoppingCart className="size-4" /> {t('addToCart')}
-            </Button>
-            <Button disabled variant="secondary" title={t('comingB2C')}>
-              {t('buyNow')}
-            </Button>
             <Button disabled variant="outline" title={t('comingB2B')}>
               <FileText className="size-4" /> {t('requestQuote')}
             </Button>
@@ -272,9 +273,7 @@ export function ProductDetail() {
               <Mail className="size-4" /> {t('contactSupplier')}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {t('comingB2C')} {t('comingB2B')}
-          </p>
+          <p className="text-xs text-muted-foreground">{t('comingB2B')}</p>
           {supplier ? (
             <Card>
               <CardContent className="flex items-center gap-3 pt-6">
@@ -369,6 +368,82 @@ export function ProductDetail() {
           </div>
         </section>
       ) : null}
+    </div>
+  );
+}
+
+function BuyBox({
+  productId,
+  baseSku,
+  variants,
+  unit,
+}: {
+  productId: string;
+  baseSku: string;
+  variants: { sku: string; options: Record<string, string> }[];
+  unit: string;
+}) {
+  const t = useTranslations('market');
+  const tc = useTranslations('cart');
+  const { call } = useAuth();
+  const router = useRouter();
+  const [qty, setQty] = useState(1);
+  const [sku, setSku] = useState(baseSku);
+  const [busy, setBusy] = useState(false);
+
+  async function add(goToCart: boolean) {
+    setBusy(true);
+    try {
+      await call('/cart/items', {
+        method: 'POST',
+        body: JSON.stringify({ productId, sku, quantity: qty }),
+      });
+      notifyCartChanged();
+      toast.success(tc('added'));
+      if (goToCart) router.push('/cart');
+    } catch (err) {
+      toast.error(errorMessage(err, 'Error'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-lg border bg-white p-3">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {variants.length ? (
+          <select
+            value={sku}
+            onChange={(e) => setSku(e.target.value)}
+            className="h-9 rounded-md border bg-white px-2"
+            aria-label={t('variants')}
+          >
+            <option value={baseSku}>{baseSku}</option>
+            {variants.map((v) => (
+              <option key={v.sku} value={v.sku}>
+                {Object.values(v.options).join(' · ')}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        <Input
+          type="number"
+          min={1}
+          value={qty}
+          onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))}
+          className="w-24"
+          aria-label={t('quantity')}
+        />
+        <span className="text-muted-foreground">{unit}</span>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button disabled={busy} onClick={() => void add(false)}>
+          <ShoppingCart className="size-4" /> {t('addToCart')}
+        </Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void add(true)}>
+          {t('buyNow')}
+        </Button>
+      </div>
     </div>
   );
 }

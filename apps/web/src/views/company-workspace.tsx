@@ -26,6 +26,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/auth-context';
 import { useApi } from '@/lib/use-api';
 import { RoleBadges } from './labels';
+import { SellerOrdersTab } from './buyer-home';
 import { InventoryTab } from './inventory-tab';
 import { ProductsTab } from './products-tab';
 import { StoreBuilder } from './store-builder';
@@ -152,6 +153,7 @@ export function CompanyWorkspace() {
   const t = useTranslations('company');
   const tp = useTranslations('products');
   const ti = useTranslations('inventory');
+  const to = useTranslations('orders');
   const tc = useTranslations('common');
   const initialTab = useSearchParams().get('tab') ?? 'overview';
   const detail = useApi<CompanyDetail>(`/companies/${companyId}`);
@@ -193,6 +195,7 @@ export function CompanyWorkspace() {
           <TabsTrigger value="store">{t('store')}</TabsTrigger>
           <TabsTrigger value="products">{tp('tab')}</TabsTrigger>
           <TabsTrigger value="inventory">{ti('tab')}</TabsTrigger>
+          <TabsTrigger value="orders">{to('seller')}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
           <Overview d={d} onChange={detail.reload} />
@@ -221,6 +224,9 @@ export function CompanyWorkspace() {
         </TabsContent>
         <TabsContent value="inventory">
           <InventoryTab companyId={d.company.id} canManage={can('inventory.manage')} />
+        </TabsContent>
+        <TabsContent value="orders">
+          <SellerOrdersTab companyId={d.company.id} />
         </TabsContent>
         <TabsContent value="store">
           <StoreBuilder

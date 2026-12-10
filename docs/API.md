@@ -137,3 +137,21 @@ Tất cả yêu cầu đăng nhập (sàn thực hành không công khai). `curr
 | GET          | `/public/exchange-rates`                                                                                            | tỷ giá hiện hành (mặc định: tham khảo mô phỏng)      |
 | PUT          | `/admin/exchange-rates`                                                                                             | `catalog.manage`                                     |
 | GET / DELETE | `/me/search-history`                                                                                                | lịch sử tìm kiếm của chính người dùng                |
+
+## Đã triển khai (GĐ 5)
+
+| Method     | Endpoint                                                                                   | Quyền / ghi chú                                                     |
+| ---------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| GET        | `/cart?currency&country` · POST `/cart/items` · PATCH/DELETE `/cart/items/:productId/:sku` | chủ giỏ                                                             |
+| GET        | `/checkout/quote?country&shippingMethod&paymentCurrency`                                   | chủ giỏ                                                             |
+| POST       | `/checkout`                                                                                | `Idempotency-Key`; phương thức `*_LIVE` ⇒ 403 `LIVE_MODE_DISABLED`  |
+| GET / POST | `/checkouts/:groupId` · `/checkouts/:groupId/cancel`                                       | người mua                                                           |
+| GET / POST | `/payments/:id` · `/payments/:id/simulate`                                                 | người mua, chỉ TRAINING                                             |
+| POST       | `/webhooks/simulated`                                                                      | công khai; header `x-vgtrade-signature` (HMAC-SHA256 trên raw body) |
+| GET        | `/me/orders` · `/companies/:id/orders?status`                                              | người mua / `orders.read`                                           |
+| GET        | `/orders/:id` · `/orders/:id/tracking`                                                     | người mua hoặc `orders.read`                                        |
+| POST       | `/orders/:id/process`                                                                      | `orders.manage`                                                     |
+| POST       | `/orders/:id/ship` · `/orders/:id/shipment/advance`                                        | `logistics.manage` (advance: hoặc `simulation.manage`)              |
+| POST       | `/orders/:id/cancel` · `/orders/:id/return-request`                                        | người mua / `orders.manage`                                         |
+| POST       | `/orders/:id/refunds`                                                                      | `payments.refund` + `Idempotency-Key`                               |
+| POST / GET | `/orders/:id/reviews` · `/public/products/:id/reviews`                                     | người mua sau khi giao / đã đăng nhập                               |

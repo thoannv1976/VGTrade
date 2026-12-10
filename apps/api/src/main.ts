@@ -18,7 +18,9 @@ async function bootstrap(): Promise<void> {
     process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8085';
     process.env.FIREBASE_STORAGE_EMULATOR_HOST ??= '127.0.0.1:9198';
   }
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(env));
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(env), {
+    rawBody: true,
+  });
   configureApp(app, env);
   app.enableShutdownHooks();
   await app.listen(env.PORT, '0.0.0.0');

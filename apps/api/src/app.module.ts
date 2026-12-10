@@ -7,6 +7,10 @@ import { FirebaseModule } from './firebase/firebase.module.js';
 import { AdminController } from './modules/admin/admin.controller.js';
 import { AdminService } from './modules/admin/admin.service.js';
 import { AuditModule } from './modules/audit/audit.module.js';
+import { CartService } from './modules/commerce/cart.service.js';
+import { CartController, OrdersController } from './modules/commerce/commerce.controller.js';
+import { OrdersService } from './modules/commerce/orders.service.js';
+import { PaymentsService } from './modules/commerce/payments.service.js';
 import { CatalogController } from './modules/catalog/catalog.controller.js';
 import { CatalogService } from './modules/catalog/catalog.service.js';
 import { InventoryController } from './modules/inventory/inventory.controller.js';
@@ -67,6 +71,8 @@ export class AppModule {
         ProductsController,
         InventoryController,
         MarketplaceController,
+        CartController,
+        OrdersController,
       ],
       providers: [
         { provide: APP_ENV, useValue: env },
@@ -86,6 +92,9 @@ export class AppModule {
         InventoryService,
         FxService,
         MarketplaceService,
+        CartService,
+        PaymentsService,
+        OrdersService,
       ],
       exports: [APP_ENV],
     };

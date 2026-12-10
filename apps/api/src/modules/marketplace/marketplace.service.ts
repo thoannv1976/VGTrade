@@ -67,6 +67,10 @@ export function publicProduct(id: string, x: ProductDoc) {
       retailPriceMinor: v.retailPriceMinor ?? null,
     })),
     images: x.images.map((i) => i.url),
+    ratingCount: (x.ratingCount as number | undefined) ?? 0,
+    ratingAvg: x.ratingCount
+      ? Math.round(((x.ratingSum as number) / (x.ratingCount as number)) * 10) / 10
+      : null,
     availability: x.preorder ? 'PREORDER' : x.stockAvailable > 0 ? 'IN_STOCK' : 'OUT_OF_STOCK',
     status: x.status,
     restricted: x.restricted,

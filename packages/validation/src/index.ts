@@ -606,3 +606,87 @@ export const ExchangeRatesSchema = z.object({
   ),
   source: z.string().trim().max(120).default('manual'),
 });
+
+// ---------- phase 5: B2C commerce ----------
+export const SHIPPING_METHODS = ['EXPRESS', 'STANDARD'] as const;
+export const CARRIERS = ['DHL', 'FEDEX', 'UPS', 'EMS', 'VNPOST'] as const;
+/** Live methods exist so they can be refused explicitly in TRAINING mode (T23). */
+export const PAYMENT_METHODS = [
+  'SIMULATED_CARD',
+  'SIMULATED_BANK_TRANSFER',
+  'PAYPAL_SANDBOX',
+  'PAYPAL_LIVE',
+  'CARD_LIVE',
+] as const;
+
+export const AddCartItemSchema = z.object({
+  productId: IdSchema,
+  sku: SkuSchema.optional(),
+  quantity: z.number().int().min(1).max(100_000),
+});
+export const UpdateCartItemSchema = z.object({ quantity: z.number().int().min(0).max(100_000) });
+
+export const AddressSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  company: z.string().trim().max(120).optional(),
+  line1: z.string().trim().min(3).max(200),
+  line2: z.string().trim().max(200).optional(),
+  city: z.string().trim().min(2).max(100),
+  region: z.string().trim().max(100).optional(),
+  postalCode: z.string().trim().min(2).max(20),
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, 'ISO country code'),
+  phone: z.string().trim().min(6).max(30),
+  email: EmailSchema,
+});
+export type Address = z.infer<typeof AddressSchema>;
+
+export const CheckoutSchema = z.object({
+  address: AddressSchema,
+  shippingMethod: z.enum(SHIPPING_METHODS).default('STANDARD'),
+  paymentMethod: z.enum(PAYMENT_METHODS),
+  paymentCurrency: CurrencySchema.default('USD'),
+  note: z.string().trim().max(500).optional(),
+});
+export type CheckoutInput = z.infer<typeof CheckoutSchema>;
+
+export const ShippingQuoteSchema = z.object({
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/),
+  shippingMethod: z.enum(SHIPPING_METHODS).default('STANDARD'),
+  paymentCurrency: CurrencySchema.default('USD'),
+});
+
+export const SimulatePaymentSchema = z.object({ outcome: z.enum(['SUCCESS', 'FAILURE']) });
+export const ShipOrderSchema = z.object({ carrier: z.enum(CARRIERS) });
+export const CancelOrderSchema = z.object({ reason: z.string().trim().max(500).optional() });
+export const ReturnRequestSchema = z.object({ reason: z.string().trim().min(5).max(1000) });
+export const RefundSchema = z.object({
+  amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  reason: z.string().trim().min(3).max(500),
+});
+export const ReviewSchema = z.object({
+  productId: IdSchema,
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(2000).optional(),
+});
+export const OrderListQuerySchema = z.object({
+  status: z
+    .enum([
+      'PENDING',
+      'CONFIRMED',
+      'PROCESSING',
+      'COMPLETED',
+      'CANCELLED',
+      'RETURN_REQUESTED',
+      'RETURNED',
+    ])
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});

@@ -324,8 +324,8 @@ export class InventoryService {
   }
 
   /**
-   * Hold stock for an order/quotation (also used by checkout in phase 5). Picks the first
-   * warehouse that can cover the quantity. Concurrent holds on the last unit: exactly one wins (T09).
+   * Hold stock for an order/quotation. Picks the first warehouse that can cover the quantity
+   * (pre-order products may go below zero). Concurrent holds on the last unit: exactly one wins (T09).
    */
   async reserve(
     p: AuthenticatedPrincipal,
@@ -336,52 +336,9 @@ export class InventoryService {
     const { company, scope } = await this.load(p, companyId, 'inventory.manage');
     await this.access.writableClass(company.classId);
     const idem = this.idemRef(companyId, idempotencyKey);
-    const requestHash = this.hash(input);
-    const productId = await this.resolveSku(companyId, input.sku);
-    const productRef = this.db.collection('products').doc(productId);
-    const resRef = this.db.collection('inventoryReservations').doc();
-
-    const result = await this.db.runTransaction(async (tx) => {
-      const [idemSnap, prodSnap, invSnap] = await Promise.all([
-        tx.get(idem),
-        tx.get(productRef),
-        tx.get(
-          this.db
-            .collection('inventory')
-            .where('companyId', '==', companyId)
-            .where('sku', '==', input.sku),
-        ),
-      ]);
-      if (idemSnap.exists) {
-        if (idemSnap.get('requestHash') !== requestHash)
-          throw Conflict('Idempotency-Key was already used for a different request');
-        return { replayed: true, reservationId: idemSnap.get('reservationId') as string };
-      }
-      const product = prodSnap.data() as ProductDoc;
-      const rows = invSnap.docs.map((d) => ({ ref: d.ref, ...(d.data() as InventoryDoc) }));
-      let target = rows.find((r) => r.onHand - r.reserved >= input.quantity);
-      if (!target && product.preorder) target = rows[0];
-      if (!target) {
-        const total = rows.reduce((s, r) => s + r.onHand - r.reserved, 0);
-        throw Conflict(`Insufficient stock for ${input.sku}: ${total} available`);
-      }
-      tx.update(target.ref, { reserved: target.reserved + input.quantity, updatedAt: serverNow() });
-      this.applyProductDelta(tx, productRef, product, -input.quantity);
-      tx.set(resRef, {
-        companyId,
-        tenantId: company.tenantId,
-        classId: company.classId,
-        productId,
-        sku: input.sku,
-        warehouseId: target.warehouseId,
-        quantity: input.quantity,
-        reference: input.reference,
-        status: 'ACTIVE',
-        createdBy: p.uid,
-        createdAt: serverNow(),
-      });
-      tx.set(idem, { requestHash, reservationId: resRef.id, createdAt: serverNow() });
-      return { replayed: false, reservationId: resRef.id };
+    const result = await this.holdCore(companyId, company, input, p.uid, {
+      ref: idem,
+      hash: this.hash(input),
     });
     if (!result.replayed) {
       await this.audit.log({
@@ -397,14 +354,117 @@ export class InventoryService {
     return { replayed: result.replayed, reservation: withId(snap.id, snap.data()) };
   }
 
+  /** System hold used by checkout (authorization is done by the caller). */
+  async holdForOrder(
+    companyId: string,
+    input: { sku: string; quantity: number; reference: string },
+    actorUid: string,
+  ) {
+    const company = await this.access.company(companyId);
+    await this.ensureDefaultWarehouse(companyId, company);
+    return (await this.holdCore(companyId, company, input, actorUid)).reservationId;
+  }
+
+  private async holdCore(
+    companyId: string,
+    company: CompanyDoc,
+    input: { sku: string; quantity: number; reference: string },
+    actorUid: string,
+    idem?: { ref: FirebaseFirestore.DocumentReference; hash: string },
+  ) {
+    const productId = await this.resolveSku(companyId, input.sku);
+    const productRef = this.db.collection('products').doc(productId);
+    const resRef = this.db.collection('inventoryReservations').doc();
+    const defaultInvRef = this.db.collection('inventory').doc(`${companyId}-main:${input.sku}`);
+    return this.db.runTransaction(async (tx) => {
+      const [idemSnap, prodSnap, invSnap] = await Promise.all([
+        idem ? tx.get(idem.ref) : Promise.resolve(null),
+        tx.get(productRef),
+        tx.get(
+          this.db
+            .collection('inventory')
+            .where('companyId', '==', companyId)
+            .where('sku', '==', input.sku),
+        ),
+      ]);
+      if (idem && idemSnap?.exists) {
+        if (idemSnap.get('requestHash') !== idem.hash)
+          throw Conflict('Idempotency-Key was already used for a different request');
+        return { replayed: true, reservationId: idemSnap.get('reservationId') as string };
+      }
+      const product = prodSnap.data() as ProductDoc;
+      const rows = invSnap.docs.map((d) => ({ ref: d.ref, ...(d.data() as InventoryDoc) }));
+      let target = rows.find((r) => r.onHand - r.reserved >= input.quantity);
+      if (!target && product.preorder) {
+        target = rows[0] ?? {
+          ref: defaultInvRef,
+          companyId,
+          tenantId: company.tenantId,
+          classId: company.classId,
+          warehouseId: `${companyId}-main`,
+          productId,
+          sku: input.sku,
+          onHand: 0,
+          reserved: 0,
+          damaged: 0,
+        };
+      }
+      if (!target) {
+        const total = rows.reduce((s, r) => s + r.onHand - r.reserved, 0);
+        throw Conflict(`Insufficient stock for ${input.sku}: ${total} available`);
+      }
+      const { ref, ...row } = target;
+      tx.set(ref, { ...row, reserved: target.reserved + input.quantity, updatedAt: serverNow() });
+      this.applyProductDelta(tx, productRef, product, -input.quantity);
+      tx.set(resRef, {
+        companyId,
+        tenantId: company.tenantId,
+        classId: company.classId,
+        productId,
+        sku: input.sku,
+        warehouseId: target.warehouseId,
+        quantity: input.quantity,
+        reference: input.reference,
+        status: 'ACTIVE',
+        createdBy: actorUid,
+        createdAt: serverNow(),
+      });
+      if (idem)
+        tx.set(idem.ref, {
+          requestHash: idem.hash,
+          reservationId: resRef.id,
+          createdAt: serverNow(),
+        });
+      return { replayed: false, reservationId: resRef.id };
+    });
+  }
+
   async release(p: AuthenticatedPrincipal, companyId: string, reservationId: string) {
     const { company, scope } = await this.load(p, companyId, 'inventory.manage');
     await this.access.writableClass(company.classId);
+    const snap = await this.db.collection('inventoryReservations').doc(reservationId).get();
+    if (!snap.exists || snap.get('companyId') !== companyId) throw NotFound('Reservation');
+    if (snap.get('status') !== 'ACTIVE') throw Conflict('Reservation is no longer active');
+    await this.releaseHold(reservationId, p.uid);
+    await this.audit.log({
+      actorUid: p.uid,
+      action: 'inventory.released',
+      targetType: 'reservation',
+      targetId: reservationId,
+      scope,
+    });
+    return withId(
+      reservationId,
+      (await this.db.collection('inventoryReservations').doc(reservationId).get()).data(),
+    );
+  }
+
+  /** Return held stock to "available" (cancelled / failed orders). No-op when not active. */
+  async releaseHold(reservationId: string, actorUid: string): Promise<void> {
     const ref = this.db.collection('inventoryReservations').doc(reservationId);
     await this.db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
-      if (!snap.exists || snap.get('companyId') !== companyId) throw NotFound('Reservation');
-      if (snap.get('status') !== 'ACTIVE') throw Conflict('Reservation is no longer active');
+      if (!snap.exists || snap.get('status') !== 'ACTIVE') return;
       const r = snap.data()!;
       const invRef = this.db.collection('inventory').doc(`${r.warehouseId}:${r.sku}`);
       const productRef = this.db.collection('products').doc(r.productId as string);
@@ -414,16 +474,74 @@ export class InventoryService {
         updatedAt: serverNow(),
       });
       this.applyProductDelta(tx, productRef, prodSnap.data() as ProductDoc, r.quantity as number);
-      tx.update(ref, { status: 'RELEASED', releasedAt: serverNow(), releasedBy: p.uid });
+      tx.update(ref, { status: 'RELEASED', releasedAt: serverNow(), releasedBy: actorUid });
     });
-    await this.audit.log({
-      actorUid: p.uid,
-      action: 'inventory.released',
-      targetType: 'reservation',
-      targetId: reservationId,
-      scope,
+  }
+
+  /**
+   * Ship held stock: physically issue it (FEFO lots) and mark the hold CONSUMED. Availability was
+   * already reduced when the hold was created, so the product summary does not change.
+   */
+  async consumeHold(
+    reservationId: string,
+    actorUid: string,
+    reference: string,
+  ): Promise<{ consumedLots: { lot: string; qty: number }[] }> {
+    const ref = this.db.collection('inventoryReservations').doc(reservationId);
+    const pre = await ref.get();
+    if (!pre.exists) throw NotFound('Reservation');
+    const r0 = pre.data()!;
+    const txRef = this.db.collection('inventoryTransactions').doc();
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (snap.get('status') !== 'ACTIVE') throw Conflict('Stock hold is no longer active');
+      const invRef = this.db.collection('inventory').doc(`${r0.warehouseId}:${r0.sku}`);
+      const [invSnap, lots] = await Promise.all([
+        tx.get(invRef),
+        this.lotsFefo(tx, r0.companyId as string, r0.warehouseId as string, r0.sku as string),
+      ]);
+      const inv = invSnap.data() as InventoryDoc;
+      const q = r0.quantity as number;
+      if (inv.onHand < q)
+        throw Conflict(
+          `Only ${inv.onHand} of ${r0.sku} physically in stock – receive goods before shipping (pre-order)`,
+        );
+      let left = q;
+      const consumed: { lot: string; qty: number }[] = [];
+      for (const lot of lots) {
+        if (left <= 0) break;
+        const take = Math.min(lot.qty, left);
+        tx.update(lot.ref, { qtyRemaining: lot.qty - take, updatedAt: serverNow() });
+        consumed.push({ lot: lot.lot, qty: take });
+        left -= take;
+      }
+      tx.update(invRef, {
+        onHand: inv.onHand - q,
+        reserved: Math.max(0, inv.reserved - q),
+        updatedAt: serverNow(),
+      });
+      tx.update(ref, { status: 'CONSUMED', consumedAt: serverNow() });
+      tx.set(txRef, {
+        companyId: inv.companyId,
+        tenantId: inv.tenantId,
+        classId: inv.classId,
+        warehouseId: inv.warehouseId,
+        productId: inv.productId,
+        sku: inv.sku,
+        type: 'ISSUE',
+        quantity: -q,
+        lotNumber: null,
+        consumedLots: consumed,
+        reason: `Shipment ${reference}`,
+        balanceAfter: inv.onHand - q,
+        reservedAfter: Math.max(0, inv.reserved - q),
+        actorUid,
+        idempotencyKey: `hold-${reservationId}`,
+        at: serverNow(),
+        simulated: true,
+      });
+      return { consumedLots: consumed };
     });
-    return withId(reservationId, (await ref.get()).data());
   }
 
   // ------------------------------------------------------------------ read

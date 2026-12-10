@@ -16,6 +16,7 @@ import { type AppLocale, useLocale } from '@/i18n/locale-provider';
 import { useAuth } from '@/lib/auth-context';
 import { DISPLAY_CURRENCIES, useCurrency } from '@/lib/currency';
 import { isAdmin } from '@/lib/roles';
+import { CartLink } from './market/cart-link';
 import { ModeBadge } from './mode-badge';
 
 export function SiteHeader() {
@@ -79,6 +80,7 @@ export function SiteHeader() {
               ))}
             </select>
           </label>
+          <CartLink />
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger className="flex items-center gap-1 rounded-md px-3 py-1.5 text-white/90 outline-none hover:bg-white/10">

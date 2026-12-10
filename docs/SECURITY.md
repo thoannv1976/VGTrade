@@ -25,7 +25,7 @@
 | SEC11 | Secret Manager                | Cloud Run mount secret                                                    | 10     |
 | SEC12 | HTTPS, mã hóa                 | Cloud Run HTTPS mặc định; Firestore mã hóa at-rest                        | 10     |
 | SEC13 | Audit log                     | `auditLogs` cho thao tác quan trọng (quyền, trạng thái, tài chính)        | 1 ✅   |
-| SEC14 | Chống webhook trùng           | `paymentEvents/{providerEventId}` tạo bằng transaction                    | 5      |
+| SEC14 | Chống webhook trùng           | `paymentEvents/{providerEventId}` tạo bằng transaction                    | 5 ✅   |
 | SEC15 | Backup/restore                | Firestore scheduled export + quy trình restore                            | 10     |
 | SEC16 | Thu hồi quyền khi khóa        | `revokeRefreshTokens` + kiểm tra `status` user mỗi request                | 1 ✅   |
 | SEC17 | Test IDOR                     | Bộ test API đổi `companyId`/id tài nguyên                                 | 1–3    |
@@ -39,6 +39,14 @@
 - Xuất CSV thêm dấu `'` trước ô bắt đầu bằng `= + - @` để chống chèn công thức bảng tính.
 - Thao tác kho bắt buộc `Idempotency-Key`; khóa đã dùng với nội dung khác bị từ chối (409).
 - Giá vốn tách collection riêng, Firestore Rules chặn hoàn toàn; API chỉ trả cho người có `finance.read`/`pricing.manage`.
+
+## 2c. Thanh toán (GĐ 5)
+
+- Đơn chỉ chuyển PAID khi server xác minh webhook có chữ ký HMAC (so sánh thời gian hằng `timingSafeEqual`), đúng số tiền và tiền tệ; không tin trang "thanh toán thành công" phía trình duyệt.
+- `paymentEvents/{eventId}` tạo trong transaction ⇒ webhook lặp lại không ghi nhận tiền hai lần.
+- Phương thức `*_LIVE` bị chặn khi `APP_MODE=TRAINING` hoặc `LIVE_MODE_ENABLED=false`.
+- `PAYMENT_SIMULATOR_SECRET` bắt buộc lấy từ Secret Manager khi `NODE_ENV=production`.
+- Không lưu số thẻ / CVV; cổng giả lập không nhận dữ liệu thẻ.
 
 ## 3. Dữ liệu cá nhân
 

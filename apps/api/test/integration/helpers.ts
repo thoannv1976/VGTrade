@@ -41,7 +41,7 @@ export async function createApp(): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule.register(env)],
   }).compile();
-  const app = configureApp(moduleRef.createNestApplication(), env);
+  const app = configureApp(moduleRef.createNestApplication({ rawBody: true }), env);
   await app.init();
   return app;
 }

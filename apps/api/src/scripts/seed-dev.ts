@@ -31,7 +31,7 @@ const env = loadEnv({
   RATE_LIMIT_PER_MINUTE: '100000',
 });
 const app = configureApp(
-  await NestFactory.create(AppModule.register(env), { logger: ['error', 'warn'] }),
+  await NestFactory.create(AppModule.register(env), { logger: ['error', 'warn'], rawBody: true }),
   env,
 );
 await app.listen(0, '127.0.0.1');
@@ -546,6 +546,40 @@ try {
       await call(token, 'POST', `/products/${created.id}/publish`);
     }
   }
+
+  // 11. phase 5: an international buyer with one paid order waiting for the seller (Mekong Tropical Foods)
+  const buyer = await account('buyer@example.test', 'Demo International Buyer', 'Buyer (B2C)');
+  const found = await call<{ items: { id: string }[] }>(
+    buyer,
+    'GET',
+    '/public/products?q=MTF-MANGO-200',
+  );
+  await call(buyer, 'POST', '/cart/items', { productId: found.items[0]!.id, quantity: 50 });
+  const chkRes = await fetch(`${base}/checkout`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${buyer}`,
+      'idempotency-key': 'seed-checkout-0001',
+    },
+    body: JSON.stringify({
+      address: {
+        fullName: 'Demo Buyer',
+        line1: '1 Market Street',
+        city: 'San Francisco',
+        postalCode: '94105',
+        country: 'US',
+        phone: '+1 415 555 0100',
+        email: 'buyer@example.test',
+      },
+      shippingMethod: 'EXPRESS',
+      paymentMethod: 'SIMULATED_CARD',
+      paymentCurrency: 'USD',
+    }),
+  });
+  if (!chkRes.ok) throw new Error(`seed checkout failed: ${chkRes.status} ${await chkRes.text()}`);
+  const chk = (await chkRes.json()) as { payment: { id: string } };
+  await call(buyer, 'POST', `/payments/${chk.payment.id}/simulate`, { outcome: 'SUCCESS' });
 
   const file = resolve(process.cwd(), '../../demo-accounts.local.txt');
   writeFileSync(
