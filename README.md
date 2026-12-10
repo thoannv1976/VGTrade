@@ -3,7 +3,7 @@
 **Vietnamese Products – Global Markets.** A multi-tenant cross-border marketplace (B2B wholesale, RFQ,
 B2C retail) combined with an education platform where every student team runs one export company.
 
-> Status: **Phase 7 – Education Center (assignments, rubric grading, simulation, scenarios, leaderboard) done.** Training mode only; live commerce is disabled.
+> Status: **Phase 8 – AI coach, product copy & translation, simulated AI buyers (offline provider; Gemini-ready) done.** Training mode only; live commerce is disabled.
 > Everything shown in the training environment (companies, products, prices, orders) is simulated.
 
 ## Stack

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { can } from '@vgtrade/permissions';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { AuthenticatedPrincipal } from '../../auth/auth.types.js';
@@ -165,7 +165,21 @@ export class ChatService {
         title: `${c.companyName}: ${text.slice(0, 80)}`,
         link: `/buyer/messages/${id}`,
       });
+    if (side === 'SELLER') {
+      for (const hook of this.sellerHooks) {
+        await hook(id, text).catch((err: unknown) =>
+          this.logger.error(`chat hook failed for ${id}`, err as Error),
+        );
+      }
+    }
     return { ok: true, masked };
+  }
+
+  private readonly logger = new Logger(ChatService.name);
+  private readonly sellerHooks: ((conversationId: string, text: string) => Promise<void>)[] = [];
+  /** Register a callback run after a supplier message (used by AI buyers to answer). */
+  onSellerMessage(hook: (conversationId: string, text: string) => Promise<void>) {
+    this.sellerHooks.push(hook);
   }
 
   async get(p: AuthenticatedPrincipal, id: string) {

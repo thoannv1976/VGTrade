@@ -687,6 +687,42 @@ try {
   });
   await call(lecturer, 'POST', `/assignments/${week1.id}/publish-grades`);
 
+  // 14. phase 8: simulated AI buyers (offline provider unless Gemini is configured)
+  const templates = await call<
+    {
+      key: string;
+      name: string;
+      company: string;
+      country: string;
+      style: string;
+      difficulty: number;
+      budgetPct: number;
+      focus: { en: string };
+      requirements: string;
+      certifications: string[];
+    }[]
+  >(lecturer, 'GET', '/ai-buyer-templates');
+  const aiBuyers: Record<string, string> = {};
+  for (const tpl of templates) {
+    const b = await call<{ id: string }>(lecturer, 'POST', `/classes/${cls.id}/ai-buyers`, {
+      templateKey: tpl.key,
+      name: tpl.name,
+      company: tpl.company,
+      country: tpl.country,
+      style: tpl.style,
+      difficulty: tpl.difficulty,
+      budgetPct: tpl.budgetPct,
+      focus: tpl.focus.en,
+      requirements: tpl.requirements,
+      certifications: [],
+    });
+    aiBuyers[tpl.key] = b.id;
+  }
+  await call(lecturer, 'POST', `/ai-buyers/${aiBuyers.US_DISTRIBUTOR}/rfqs`, {
+    companyId: mtf,
+    quantity: 3000,
+  });
+
   const file = resolve(process.cwd(), '../../demo-accounts.local.txt');
   writeFileSync(
     file,
@@ -695,6 +731,7 @@ try {
       `# Class ${code} (${cls.id}) – import: ${JSON.stringify(commit.summary)} – teams: ${formed.teamsCreated}`,
       '# Vietnam Global Coffee (student001–005) has submitted its plan and product VGC-DRIP-001 – sign in as the lecturer to approve both.',
       '# Education demo: 15-week plan (weeks 1–3 published), simulation config, an active freight scenario, Mekong Tropical Foods week 1 graded & published.',
+      '# AI demo: 4 simulated AI buyers in the class; the US distributor has sent an RFQ to Mekong Tropical Foods (quote it to see the AI negotiate).',
       '# B2B demo: buyer@example.test has an RFQ quoted by Mekong Tropical Foods (student006, CEO) with a pending counter-offer and a chat.',
       '# Other imported students (student004…030) activate via /activate (emails appear in the Auth emulator).',
       ...credentials,

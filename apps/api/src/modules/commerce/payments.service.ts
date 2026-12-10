@@ -138,6 +138,29 @@ export class PaymentsService {
     return this.get(p, id);
   }
 
+  /**
+   * Run the training gateway for a payment without a buyer session – only for orders of simulated
+   * AI buyers, on behalf of the lecturer (callers check simulation.manage). AI never pays by itself.
+   */
+  async simulateForAiBuyer(id: string, outcome: 'SUCCESS' | 'FAILURE') {
+    if (this.env.APP_MODE !== 'TRAINING')
+      throw Forbidden('The payment simulator only exists in training mode');
+    const snap = await this.db.collection('payments').doc(id).get();
+    if (!snap.exists || !String(snap.get('buyerUid')).startsWith('aib_')) throw NotFound('Payment');
+    if (snap.get('status') !== 'PENDING')
+      throw Conflict(`Payment is already ${snap.get('status') as string}`);
+    const { raw, signature } = this.simulator.event(
+      outcome === 'SUCCESS' ? 'payment.succeeded' : 'payment.failed',
+      {
+        providerPaymentId: snap.get('providerPaymentId') as string,
+        amountMinor: snap.get('amountMinor') as number,
+        currency: snap.get('currency') as string,
+      },
+    );
+    await this.handleWebhook(Buffer.from(raw), signature);
+    return withId(snap.id, (await snap.ref.get()).data()!);
+  }
+
   /** POST /webhooks/simulated – verify signature, amount and currency; process each event once. */
   async handleWebhook(raw: Buffer | undefined, signature: string | undefined) {
     if (!raw || !this.simulator.verifyWebhook(raw, signature))

@@ -25,6 +25,7 @@ import { useLocale } from '@/i18n/locale-provider';
 import { useAuth } from '@/lib/auth-context';
 import { fmt, fromInput } from '@/lib/money';
 import { useApi } from '@/lib/use-api';
+import { AiOrderPayButton } from './ai/ai-panels';
 import { PdfButton } from './b2b/common';
 
 export interface Order {
@@ -48,6 +49,7 @@ export interface Order {
   quotationVersion?: number;
   proformaInvoiceId?: string;
   paymentId?: string;
+  aiGenerated?: boolean;
   incoterm?: string;
   namedPlace?: string;
   paymentTerms?: string;
@@ -159,6 +161,7 @@ export function OrderDetail() {
   const t = useTranslations('orders');
   const tc = useTranslations('cart');
   const tb = useTranslations('b2b');
+  const tai = useTranslations('ai');
   const format = useFormatter();
   const { locale } = useLocale();
   const { call } = useAuth();
@@ -224,6 +227,11 @@ export function OrderDetail() {
         </span>
       </div>
       {o.type && o.type !== 'B2C' && <B2bOrderInfo o={o} isBuyer={isBuyer} />}
+      {o.aiGenerated && (
+        <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm">
+          {tai('aiOrder')}
+        </p>
+      )}
       <ApiErrorAlert error={error} />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
@@ -342,6 +350,12 @@ export function OrderDetail() {
                 >
                   {t('payNow')}
                 </Button>
+              ) : null}
+              {o.aiGenerated &&
+              o.paymentStatus === 'UNPAID' &&
+              o.status === 'PENDING' &&
+              can('simulation.manage') ? (
+                <AiOrderPayButton orderId={o.id} onDone={() => void res.reload()} />
               ) : null}
               {can('orders.manage') && o.status === 'CONFIRMED' ? (
                 <Button disabled={busy} onClick={() => void run('process')}>

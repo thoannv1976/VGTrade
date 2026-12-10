@@ -16,6 +16,13 @@ export const EnvSchema = z.object({
   PAYMENT_SIMULATOR_SECRET: z.string().min(16).default('dev-only-simulator-secret-change-me'),
   /** Simulated platform commission on each sale, basis points (500 = 5%). */
   PLATFORM_FEE_BPS: z.coerce.number().int().min(0).max(5000).default(500),
+  /** AI provider: "simulated" (offline, deterministic – default, used by tests) or "gemini". */
+  AI_PROVIDER: z.enum(['simulated', 'gemini']).default('simulated'),
+  /** Gemini API key (Secret Manager in cloud). Required when AI_PROVIDER=gemini. */
+  GEMINI_API_KEY: z.string().min(10).optional(),
+  GEMINI_MODEL: z.string().min(3).default('gemini-2.5-flash'),
+  /** AI requests per company per calendar month (a class may set its own limit). */
+  AI_MONTHLY_QUOTA: z.coerce.number().int().min(0).default(100),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   FIREBASE_PROJECT_ID: z.string().min(1).default('demo-vgtrade'),
   /** Defaults to <project>.appspot.com when unset. */
@@ -46,6 +53,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   }
   if (env.NODE_ENV === 'production' && env.PAYMENT_SIMULATOR_SECRET.startsWith('dev-only')) {
     throw new Error('PAYMENT_SIMULATOR_SECRET must be set from Secret Manager in production');
+  }
+  if (env.AI_PROVIDER === 'gemini' && !env.GEMINI_API_KEY) {
+    throw new Error('AI_PROVIDER=gemini requires GEMINI_API_KEY (from Secret Manager)');
   }
   return env;
 }

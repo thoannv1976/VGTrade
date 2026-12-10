@@ -31,7 +31,7 @@
 | Hội thoại      | `conversations` (+ `messages`), `reports`                                                                          | 6   | id = `{buyerUid}-{companyId}`                 |
 | Đào tạo        | `assignments`, `submissions` (+ `submissionVersions`), `rubrics` (+ `rubricVersions`), `grades` (+ `gradeHistory`) | 7   | điểm lưu bản chụp rubric + minh chứng         |
 | Mô phỏng       | `classSimulations`, `companyFinance`, `scenarios`, `leaderboardSnapshots`                                          | 7   | `simulated: true`                             |
-| AI             | `aiAgents`, `aiSessions`, `aiUsage`                                                                                | 8   |                                               |
+| AI             | `aiSessions`, `aiUsage`, `aiRequests`, `aiBuyers` (+ hồ sơ `users/aib_…` không có tài khoản đăng nhập)             | 8   | `simulated: true`                             |
 | Marketing/CRM  | `campaigns`, `promotions`, `leads`                                                                                 | 9   |                                               |
 | Hệ thống       | `auditLogs`, `notifications`, `settings`, `exchangeRates`, `idempotencyKeys`                                       | 0–1 |                                               |
 

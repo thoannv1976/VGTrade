@@ -770,3 +770,94 @@ export const DEFAULT_LEADERBOARD_WEIGHTS: Readonly<Record<LeaderboardCriterion, 
   strategy: 10,
   teamwork: 5,
 };
+
+// ---------- AI (phase 8) ----------
+export const AI_NEGOTIATION_STYLES = ['FIRM', 'BALANCED', 'FLEXIBLE'] as const;
+export type AiNegotiationStyle = (typeof AI_NEGOTIATION_STYLES)[number];
+
+/**
+ * Spec 39: illustrative simulated buyers (not real customers, not statements about any country).
+ * budgetPct = the buyer's target unit price as a % of the supplier's list price.
+ */
+export const AI_BUYER_TEMPLATES: readonly {
+  key: string;
+  name: string;
+  company: string;
+  country: string;
+  language: 'en';
+  style: AiNegotiationStyle;
+  difficulty: 1 | 2 | 3;
+  budgetPct: number;
+  focus: I18nText;
+  requirements: string;
+  certifications: string[];
+}[] = [
+  {
+    key: 'JP_IMPORTER',
+    name: 'Kenji Watanabe',
+    company: 'Sakura Foods Trading (simulated)',
+    country: 'JP',
+    language: 'en',
+    style: 'FIRM',
+    difficulty: 3,
+    budgetPct: 85,
+    focus: {
+      en: 'Quality, consistency, traceability and certification',
+      vi: 'Chất lượng, độ ổn định, truy xuất nguồn gốc và chứng nhận',
+    },
+    requirements:
+      'Lot traceability on every carton, certificate of analysis per shipment, Japanese-language labels.',
+    certifications: ['HACCP'],
+  },
+  {
+    key: 'US_DISTRIBUTOR',
+    name: 'Megan Carter',
+    company: 'Pacific Crest Distribution (simulated)',
+    country: 'US',
+    language: 'en',
+    style: 'BALANCED',
+    difficulty: 2,
+    budgetPct: 80,
+    focus: {
+      en: 'Large supply capacity, suitable packaging, clear trade terms',
+      vi: 'Năng lực cung ứng lớn, bao bì phù hợp, điều khoản thương mại rõ ràng',
+    },
+    requirements:
+      'Monthly volumes, retail-ready packaging with UPC barcodes, FOB or CIF quotes valid 30 days.',
+    certifications: [],
+  },
+  {
+    key: 'DE_RETAILER',
+    name: 'Anna Schmidt',
+    company: 'Grünwald Markt (simulated)',
+    country: 'DE',
+    language: 'en',
+    style: 'FIRM',
+    difficulty: 3,
+    budgetPct: 90,
+    focus: {
+      en: 'Environment, quality and complete product documentation',
+      vi: 'Môi trường, chất lượng và hồ sơ sản phẩm đầy đủ',
+    },
+    requirements:
+      'Recyclable packaging, full product specification sheet, EU labelling compliance.',
+    certifications: ['ISO 22000'],
+  },
+  {
+    key: 'SG_CHAIN',
+    name: 'Daniel Tan',
+    company: 'Lion City Gourmet (simulated)',
+    country: 'SG',
+    language: 'en',
+    style: 'FLEXIBLE',
+    difficulty: 1,
+    budgetPct: 88,
+    focus: {
+      en: 'Samples, delivery lead time and retail margin',
+      vi: 'Hàng mẫu, thời gian giao hàng và biên lợi nhuận bán lẻ',
+    },
+    requirements:
+      'Samples before the first order, delivery within 21 days, retail margin of at least 35%.',
+    certifications: [],
+  },
+];

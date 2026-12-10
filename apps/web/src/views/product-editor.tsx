@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { AiDescribeButton } from './ai/ai-panels';
 import { toast } from 'sonner';
 import { ApiErrorAlert, errorMessage } from '@/components/api-error';
 import { PageShell } from '@/components/require-auth';
@@ -436,6 +437,14 @@ export function ProductEditor() {
                     ))}
                   </select>
                 </label>
+                {!isNew && contentEditable ? (
+                  <div className="md:col-span-2">
+                    <AiDescribeButton
+                      productId={productId}
+                      onDraft={(d) => set({ descEn: d.en, descVi: d.vi })}
+                    />
+                  </div>
+                ) : null}
                 <label className="text-sm md:col-span-2">
                   {t('fields.descriptionEn')}
                   <Textarea

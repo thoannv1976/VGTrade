@@ -195,3 +195,19 @@ Tất cả yêu cầu đăng nhập (sàn thực hành không công khai). `curr
 | POST                  | `/assignments/:id/publish-grades`                                                   | `grades.publish`                                                                |
 | GET                   | `/classes/:id/my-grades` · `/gradebook` · `/gradebook.csv`                          | sinh viên / `grades.read` / `grades.publish`                                    |
 | GET                   | `/classes/:id/activity?days=`                                                       | `students.read`                                                                 |
+
+## Đã triển khai (GĐ 8)
+
+| Method     | Endpoint                                  | Quyền / ghi chú                                                    |
+| ---------- | ----------------------------------------- | ------------------------------------------------------------------ |
+| GET        | `/companies/:id/ai/usage`                 | `ai.use` – lượt đã dùng / hạn mức / nhà cung cấp                   |
+| POST       | `/companies/:id/ai/coach`                 | `ai.use` – `{question, sessionId?}`; chỉ dữ liệu công ty này (T19) |
+| GET        | `/companies/:id/ai/sessions[/:sessionId]` | `ai.use`                                                           |
+| POST       | `/companies/:id/ai/translate`             | `ai.use` – `{text, to: en\|vi}`                                    |
+| POST       | `/products/:id/ai/describe`               | `ai.use` + `products.update` – bản nháp, không lưu                 |
+| GET        | `/ai-buyer-templates`                     | đã đăng nhập                                                       |
+| GET / POST | `/classes/:id/ai-buyers`                  | `simulation.manage`                                                |
+| POST       | `/ai-buyers/:id/rfqs`                     | `simulation.manage` – công ty cùng lớp, RFQ mời đích danh          |
+| POST       | `/orders/:id/ai-buyer-payment`            | `simulation.manage` – thanh toán mô phỏng cho đơn của khách AI     |
+
+Lỗi mới: `429 AI_QUOTA_EXCEEDED`, `502 AI_UNAVAILABLE`.

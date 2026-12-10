@@ -76,6 +76,19 @@ chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video 
 **Hạn chế đã biết:** tìm kiếm toàn văn chưa có (GĐ 4); biến thể dùng chung kho theo SKU riêng nhưng giá vốn biến thể
 chỉ nhập qua API; chưa có upload ảnh hàng loạt.
 
+## GĐ 8 – AI: trợ lý kinh doanh, khách hàng AI, nội dung & dịch ✅
+
+- [x] Lớp `AiProvider`: Gemini (`generateContent`, khóa trong header, dữ liệu gửi dưới dạng khối ngữ cảnh tách biệt) và bộ giả lập offline xác định (mặc định – dev/test không cần khóa, không tốn phí); `AI_PROVIDER=gemini` bắt buộc có `GEMINI_API_KEY`
+- [x] Hạn mức AI theo công ty mỗi tháng (lớp có thể đặt riêng `aiQuotaPerCompany`), vượt hạn mức trả 429 `AI_QUOTA_EXCEEDED`; nhật ký `aiRequests`, thống kê `aiUsage`
+- [x] AI Business Coach (AI20): ngữ cảnh chỉ gồm dữ liệu của chính công ty, gắn nhãn nguồn (doanh nghiệp cung cấp / mô phỏng trên sàn / mô phỏng / thị trường đã kiểm chứng = không có); quy tắc chống prompt injection; lưu phiên hội thoại cho cả nhóm (T19)
+- [x] AI viết mô tả sản phẩm EN/VI (AI06) – chỉ trả bản nháp để sửa, không tự đăng; cảnh báo chứng nhận không có trong hồ sơ sản phẩm; AI dịch Anh ↔ Việt (AI07)
+- [x] Khách hàng AI (EDU15, mục 39): 4 hồ sơ mẫu + giảng viên tự tạo (phong cách, độ khó, ngân sách); gửi RFQ mời đích danh công ty trong lớp (không lên bảng RFQ công khai), mở chat, trả lời tin nhắn, đề nghị lại / chấp nhận / từ chối báo giá theo quy tắc giá xác định; không bao giờ tự thanh toán hay ký kết – đơn của khách AI chờ giảng viên mô phỏng thanh toán (T15)
+- [x] Web: tab Trợ lý AI trong không gian công ty (coach + dịch + lượt dùng), nút "AI: viết mô tả" trong trình sửa sản phẩm, tab Khách hàng AI trong lớp, nhãn & nút thanh toán mô phỏng trên đơn của khách AI
+- [x] Test: 11 test tích hợp (T15, T19, hạn mức) + 5 unit test (quy tắc đàm phán, phát hiện chứng nhận, gọi Gemini với fetch giả); test Security Rules cho dữ liệu AI
+
+**Hạn chế đã biết:** chưa bật Gemini thật (cần khóa API – đưa vào Secret Manager ở GĐ 10); 16 agent còn lại của mục 37
+(nghiên cứu thị trường, SEO, logistics…) dùng chung Coach; AI tạo ảnh (AI08) và AI hỗ trợ chấm điểm (EDU18) chưa làm.
+
 ## GĐ 7 – Education Center: nhiệm vụ, rubric, chấm điểm, mô phỏng, xếp hạng ✅
 
 - [x] Kế hoạch 15 tuần mẫu (đặc tả mục 32) → tạo nhiệm vụ nháp theo tuần, hạn nộp Chủ nhật 23:59 giờ VN; giảng viên sửa / giao / thu hồi / tạo nhiệm vụ riêng (EDU11)
@@ -147,25 +160,35 @@ Sàn chưa SEO công khai vì chế độ TRAINING không công khai trên Inter
 
 ## GĐ 3 → GĐ 10
 
-- [ ] GĐ 8 – AI (Gemini): Business Coach, Buyer Simulation, viết/dịch nội dung, quota (T15, T19)
 - [ ] GĐ 9 – Dashboard, voucher/quảng cáo ảo, CRM cơ bản, Platform Admin
 - [ ] GĐ 10 – Cloud Run, Secret Manager, WIF deploy, seed demo, backup, test tải, rollback (T20, T24, T25)
 
 ## Ánh xạ kiểm thử nghiệm thu (T01–T25)
 
-| Mã   | Nội dung                                     | GĐ   | Trạng thái                                                     |
-| ---- | -------------------------------------------- | ---- | -------------------------------------------------------------- |
-| T01  | Import 300 sinh viên                         | 1    | [x] API + emulator                                             |
-| T03  | Sinh viên đăng nhập thấy đúng lớp/vai trò    | 1    | [x] (đúng công ty: GĐ 2)                                       |
-| T04  | Truy cập lớp/công ty khác bị từ chối         | 0–2  | [x] lớp qua API; [ ] công ty (GĐ 2)                            |
-| T05  | Trường A truy cập trường B bị từ chối        | 0–1  | [x]                                                            |
-| T07  | Sản phẩm chưa duyệt không hiện               | 0–4  | [~] Rules đã test; còn API marketplace                         |
-| T18  | Thu hồi quyền                                | 0–1  | [x] thu hồi membership + khóa tài khoản/thu hồi token          |
-| T21  | Import file lỗi không làm hỏng dữ liệu       | 1    | [x]                                                            |
-| T06  | Công ty tạo sản phẩm, lưu đúng dữ liệu       | 3    | [x]                                                            |
-| T22  | Đổi id phạm vi trên request bị từ chối       | 0–2  | [x] classId/scopeId; [ ] companyId (GĐ 2)                      |
-| T23  | Training gọi API thanh toán thật bị chặn     | 0–5  | [~] API không khởi động LIVE khi chưa bật; còn PaymentProvider |
-| T09  | Hai người đặt sản phẩm cuối cùng             | 3–5  | [~] giữ hàng đồng thời ở kho đã test; checkout GĐ 5            |
-| T12  | RFQ được gợi ý đúng nhà cung cấp             | 6    | [x]                                                            |
-| T13  | Báo giá giữ nguyên phiên bản cũ khi đàm phán | 6    | [x]                                                            |
-| Khác | T15–T17, T19, T20, T24, T25                  | 7–10 | [ ]                                                            |
+| Mã  | Nội dung                                              | GĐ  | Trạng thái                    |
+| --- | ----------------------------------------------------- | --- | ----------------------------- |
+| T01 | Import 300 sinh viên                                  | 1   | [x] API + emulator            |
+| T02 | Chia nhóm, mỗi nhóm một công ty                       | 2   | [x]                           |
+| T03 | Sinh viên đăng nhập thấy đúng công ty/vai trò         | 1–2 | [x]                           |
+| T04 | Truy cập công ty khác bị từ chối                      | 2   | [x]                           |
+| T05 | Trường A truy cập trường B bị từ chối                 | 1   | [x]                           |
+| T06 | Công ty tạo sản phẩm, lưu đúng dữ liệu                | 3   | [x]                           |
+| T07 | Sản phẩm chưa duyệt không hiện trên marketplace       | 3–4 | [x]                           |
+| T08 | Khách thêm vào giỏ                                    | 5   | [x]                           |
+| T09 | Hai người đặt sản phẩm cuối cùng                      | 3–5 | [x]                           |
+| T10 | Thanh toán sandbox ghi nhận đúng                      | 5   | [x] cổng giả lập + webhook ký |
+| T11 | Webhook gửi trùng                                     | 5   | [x]                           |
+| T12 | RFQ được gợi ý đúng nhà cung cấp                      | 6   | [x]                           |
+| T13 | Báo giá lưu phiên bản và thông báo                    | 6   | [x]                           |
+| T14 | Hoàn tiền kiểm tra quyền & số tiền                    | 5   | [x]                           |
+| T15 | AI tạo khách hàng mô phỏng – không ảnh hưởng sàn thật | 8   | [x]                           |
+| T16 | Giảng viên tạo tình huống – áp dụng đúng lớp          | 7   | [x]                           |
+| T17 | Chấm điểm – lưu đúng rubric và minh chứng             | 7   | [x]                           |
+| T18 | Thu hồi quyền                                         | 1   | [x]                           |
+| T19 | AI truy cập dữ liệu công ty khác bị từ chối           | 8   | [x]                           |
+| T20 | Backup và restore                                     | 10  | [ ]                           |
+| T21 | Import file lỗi không làm hỏng dữ liệu                | 1   | [x]                           |
+| T22 | Đổi companyId/scope trên request bị từ chối           | 1–2 | [x]                           |
+| T23 | Training gọi API thanh toán thật bị chặn              | 0–5 | [x]                           |
+| T24 | Kiểm thử tải 500 người đồng thời                      | 10  | [ ]                           |
+| T25 | Deploy có khả năng rollback                           | 10  | [ ]                           |

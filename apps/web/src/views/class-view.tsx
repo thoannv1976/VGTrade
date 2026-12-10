@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/auth-context';
 import { isPlatformStaff } from '@/lib/roles';
 import { useApi } from '@/lib/use-api';
+import { AiBuyersPanel } from './ai/ai-panels';
 import { AssignmentsPanel } from './edu/assignments';
 import {
   ActivityPanel,
@@ -66,6 +67,7 @@ export function ClassView() {
   const tp = useTranslations('products');
   const tc = useTranslations('common');
   const te = useTranslations('educ');
+  const ta = useTranslations('ai');
   const { me, memberships } = useAuth();
   const tab = useSearchParams().get('tab');
   const cls = useApi<ClassInfo>(`/classes/${classId}`);
@@ -111,6 +113,7 @@ export function ClassView() {
             <TabsTrigger value="simulation">{te('simulation')}</TabsTrigger>
             <TabsTrigger value="scenarios">{te('scenarios')}</TabsTrigger>
             <TabsTrigger value="leaderboard">{te('leaderboard')}</TabsTrigger>
+            <TabsTrigger value="aibuyers">{ta('buyers')}</TabsTrigger>
             <TabsTrigger value="activity">{te('activity')}</TabsTrigger>
             <TabsTrigger value="import">{t('import')}</TabsTrigger>
             <TabsTrigger value="add">{t('addMember')}</TabsTrigger>
@@ -141,6 +144,9 @@ export function ClassView() {
           </TabsContent>
           <TabsContent value="leaderboard">
             <LeaderboardPanel classId={classId} canManage />
+          </TabsContent>
+          <TabsContent value="aibuyers">
+            <AiBuyersPanel classId={classId} />
           </TabsContent>
           <TabsContent value="activity">
             <ActivityPanel classId={classId} />

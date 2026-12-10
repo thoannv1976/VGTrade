@@ -22,6 +22,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AiCoachPanel } from './ai/ai-panels';
 import { SellerB2bTab } from './b2b/seller-b2b';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/auth-context';
@@ -151,6 +152,7 @@ export interface CompanyDetail {
 
 export function CompanyWorkspace() {
   const { companyId } = useParams<{ companyId: string }>();
+  const ta = useTranslations('ai');
   const t = useTranslations('company');
   const tp = useTranslations('products');
   const ti = useTranslations('inventory');
@@ -198,6 +200,7 @@ export function CompanyWorkspace() {
           <TabsTrigger value="inventory">{ti('tab')}</TabsTrigger>
           <TabsTrigger value="orders">{to('seller')}</TabsTrigger>
           <TabsTrigger value="b2b">B2B</TabsTrigger>
+          {can('ai.use') && <TabsTrigger value="ai">{ta('tab')}</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview">
           <Overview d={d} onChange={detail.reload} />
@@ -230,6 +233,11 @@ export function CompanyWorkspace() {
         <TabsContent value="orders">
           <SellerOrdersTab companyId={d.company.id} />
         </TabsContent>
+        {can('ai.use') && (
+          <TabsContent value="ai">
+            <AiCoachPanel companyId={companyId} />
+          </TabsContent>
+        )}
         <TabsContent value="b2b">
           <SellerB2bTab companyId={companyId} />
         </TabsContent>

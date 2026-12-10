@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { can } from '@vgtrade/permissions';
 import { convertViaBase, formatMoney, lineTotal } from '@vgtrade/shared-utils';
 import { INCOTERM_GUIDE, type Incoterm } from '@vgtrade/types';
@@ -241,7 +241,41 @@ export class QuotationsService {
       scope: this.scope(q),
       details: { version: version.version, total: version.totalMinor, currency: version.currency },
     });
+    for (const hook of this.sentHooks) {
+      // e.g. a simulated AI buyer answering – must never make the supplier's send fail
+      await hook(id).catch((err: unknown) =>
+        this.logger.error(`quotation hook failed for ${id}`, err as Error),
+      );
+    }
     return this.get(p, id);
+  }
+
+  private readonly logger = new Logger(QuotationsService.name);
+  private readonly sentHooks: ((quotationId: string) => Promise<void>)[] = [];
+  /** Register a callback run after a new version is sent (used by AI buyers). */
+  onSent(hook: (quotationId: string) => Promise<void>) {
+    this.sentHooks.push(hook);
+  }
+
+  /** The buyer declines the quotation (status REJECTED) with a message. */
+  async decline(p: AuthenticatedPrincipal, id: string, message: string) {
+    const q = await this.load(id);
+    if (q.buyerUid !== p.uid) throw NotFound('Quotation');
+    if (!['SENT', 'NEGOTIATING'].includes(q.status)) throw Conflict(`Quotation is ${q.status}`);
+    await this.db
+      .collection('quotations')
+      .doc(id)
+      .update({
+        status: 'REJECTED',
+        negotiation: FieldValue.arrayUnion({ at: new Date().toISOString(), by: 'BUYER', message }),
+        updatedAt: serverNow(),
+      });
+    await this.notifications.notify({
+      companyId: q.companyId,
+      type: 'QUOTATION_DECLINED',
+      title: `${q.number}: declined by the buyer`,
+      link: `/seller/rfqs/${q.rfqId}?company=${q.companyId}`,
+    });
   }
 
   async withdraw(p: AuthenticatedPrincipal, id: string) {

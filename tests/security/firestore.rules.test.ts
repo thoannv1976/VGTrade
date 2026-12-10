@@ -97,6 +97,13 @@ describe('public catalogue', () => {
     await assertFails(setDoc(doc(alice(), 'anything/x'), { a: 1 }));
   });
 
+  it('AI data (sessions, usage, AI buyers, request logs) is API-only', async () => {
+    for (const path of ['aiSessions/s1', 'aiUsage/co1-2027-01', 'aiBuyers/ab1', 'aiRequests/r1']) {
+      await assertFails(getDoc(doc(alice(), path)));
+      await assertFails(setDoc(doc(alice(), path), { a: 1 }));
+    }
+  });
+
   it('Education data (assignments, submissions, grades, rubrics, scenarios) is API-only', async () => {
     for (const path of [
       'assignments/a1',

@@ -815,6 +815,8 @@ export const SimulationConfigSchema = z
     leaderboardVisible: z.boolean().default(false),
     publishedCriteria: z.array(z.enum(_LC)).default([..._LC]),
     weights: z.partialRecord(z.enum(_LC), z.number().int().min(0).max(100)).default({}),
+    /** AI requests per company per month for this class (unset = platform default). */
+    aiQuotaPerCompany: z.number().int().min(0).max(10_000).optional(),
   })
   .refine((c) => c.adBudgetMinor <= c.initialCapitalMinor, {
     message: 'The advertising budget is a limit within the initial capital, not extra funding',
@@ -911,3 +913,46 @@ export const ScenarioSchema = z.object({
   endsAt: z.iso.datetime({ offset: true }).optional(),
 });
 export type ScenarioInput = z.infer<typeof ScenarioSchema>;
+
+// ---------- phase 8: AI ----------
+import { AI_NEGOTIATION_STYLES as _NS } from '@vgtrade/types';
+
+export const CoachSchema = z.object({
+  question: z.string().trim().min(3).max(2000),
+  sessionId: IdSchema.optional(),
+});
+export const DescribeProductSchema = z.object({
+  targetMarket: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
+  tone: z.enum(['PROFESSIONAL', 'FRIENDLY', 'PREMIUM']).default('PROFESSIONAL'),
+});
+export const TranslateSchema = z.object({
+  text: z.string().trim().min(1).max(5000),
+  to: z.enum(['en', 'vi']),
+});
+export const AiBuyerSchema = z.object({
+  templateKey: z.string().max(40).optional(),
+  name: z.string().trim().min(2).max(80),
+  company: z.string().trim().min(2).max(120),
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/),
+  style: z.enum(_NS),
+  difficulty: z.number().int().min(1).max(3),
+  budgetPct: z.number().int().min(40).max(120),
+  focus: z.string().trim().min(3).max(300),
+  requirements: z.string().trim().max(1000).default(''),
+  certifications: z.array(z.string().trim().min(1).max(60)).max(10).default([]),
+});
+export type AiBuyerInput = z.infer<typeof AiBuyerSchema>;
+export const AiBuyerRfqSchema = z.object({
+  companyId: IdSchema,
+  productId: IdSchema.optional(),
+  quantity: z.number().int().min(1).max(10_000_000).optional(),
+});

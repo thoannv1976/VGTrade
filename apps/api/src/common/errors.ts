@@ -10,6 +10,8 @@ export type ErrorCode =
   | 'LIVE_MODE_DISABLED'
   | 'ACCOUNT_INACTIVE'
   | 'INVALID_TRANSITION'
+  | 'AI_QUOTA_EXCEEDED'
+  | 'AI_UNAVAILABLE'
   | 'INTERNAL';
 
 /** Domain error carrying a stable machine-readable code. */
@@ -40,3 +42,13 @@ export const InvalidTransition = (from: string, to: string) =>
     `Cannot change status from ${from} to ${to}`,
     HttpStatus.CONFLICT,
   );
+
+export const AiQuotaExceeded = (limit: number) =>
+  new AppError(
+    'AI_QUOTA_EXCEEDED',
+    `The monthly AI quota (${limit} requests) has been used`,
+    HttpStatus.TOO_MANY_REQUESTS,
+    { limit },
+  );
+export const AiUnavailable = (msg = 'The AI service is temporarily unavailable') =>
+  new AppError('AI_UNAVAILABLE', msg, HttpStatus.BAD_GATEWAY);
