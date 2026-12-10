@@ -105,8 +105,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(u);
       try {
         await load(u);
-      } catch {
+      } catch (err) {
         setMe(null);
+        // the account no longer exists / was disabled (e.g. emulator data reset): drop the stale session
+        if (u && String((err as { code?: string }).code ?? '').startsWith('auth/'))
+          await fbSignOut(firebaseAuth());
       } finally {
         setLoading(false);
       }

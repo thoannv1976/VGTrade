@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Circle } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -26,6 +26,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/auth-context';
 import { useApi } from '@/lib/use-api';
 import { RoleBadges } from './labels';
+import { InventoryTab } from './inventory-tab';
+import { ProductsTab } from './products-tab';
 import { StoreBuilder } from './store-builder';
 import { StatusPill } from './teams-panel';
 
@@ -148,7 +150,10 @@ export interface CompanyDetail {
 export function CompanyWorkspace() {
   const { companyId } = useParams<{ companyId: string }>();
   const t = useTranslations('company');
+  const tp = useTranslations('products');
+  const ti = useTranslations('inventory');
   const tc = useTranslations('common');
+  const initialTab = useSearchParams().get('tab') ?? 'overview';
   const detail = useApi<CompanyDetail>(`/companies/${companyId}`);
 
   if (detail.error)
@@ -179,13 +184,15 @@ export function CompanyWorkspace() {
       }
     >
       <p className="-mt-4 mb-4 text-xs text-muted-foreground">{t('simulated')}</p>
-      <Tabs defaultValue="overview">
+      <Tabs defaultValue={initialTab}>
         <TabsList className="flex-wrap">
           <TabsTrigger value="overview">{t('overview')}</TabsTrigger>
           <TabsTrigger value="profile">{t('profile')}</TabsTrigger>
           <TabsTrigger value="members">{t('members')}</TabsTrigger>
           <TabsTrigger value="plan">{t('plan')}</TabsTrigger>
           <TabsTrigger value="store">{t('store')}</TabsTrigger>
+          <TabsTrigger value="products">{tp('tab')}</TabsTrigger>
+          <TabsTrigger value="inventory">{ti('tab')}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
           <Overview d={d} onChange={detail.reload} />
@@ -208,6 +215,12 @@ export function CompanyWorkspace() {
             canSubmit={can('company.update')}
             onChange={detail.reload}
           />
+        </TabsContent>
+        <TabsContent value="products">
+          <ProductsTab companyId={d.company.id} canCreate={can('products.create')} />
+        </TabsContent>
+        <TabsContent value="inventory">
+          <InventoryTab companyId={d.company.id} canManage={can('inventory.manage')} />
         </TabsContent>
         <TabsContent value="store">
           <StoreBuilder

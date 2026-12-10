@@ -104,15 +104,19 @@ export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 
 export const PRODUCT_TRANSITIONS: Readonly<Record<ProductStatus, readonly ProductStatus[]>> = {
   DRAFT: ['SUBMITTED', 'ARCHIVED'],
-  SUBMITTED: ['UNDER_REVIEW', 'DRAFT'],
+  SUBMITTED: ['UNDER_REVIEW', 'APPROVED', 'REJECTED', 'DRAFT'],
   UNDER_REVIEW: ['APPROVED', 'REJECTED'],
-  APPROVED: ['PUBLISHED', 'ARCHIVED'],
-  PUBLISHED: ['SUSPENDED', 'OUT_OF_STOCK', 'ARCHIVED'],
-  REJECTED: ['DRAFT', 'ARCHIVED'],
-  SUSPENDED: ['PUBLISHED', 'ARCHIVED'],
-  OUT_OF_STOCK: ['PUBLISHED', 'ARCHIVED'],
+  // APPROVED → DRAFT = "revise" (content change needs a new approval)
+  APPROVED: ['PUBLISHED', 'OUT_OF_STOCK', 'DRAFT', 'SUSPENDED', 'ARCHIVED'],
+  PUBLISHED: ['OUT_OF_STOCK', 'APPROVED', 'DRAFT', 'SUSPENDED', 'ARCHIVED'],
+  OUT_OF_STOCK: ['PUBLISHED', 'APPROVED', 'DRAFT', 'SUSPENDED', 'ARCHIVED'],
+  REJECTED: ['DRAFT', 'SUBMITTED', 'ARCHIVED'],
+  SUSPENDED: ['APPROVED', 'DRAFT', 'ARCHIVED'],
   ARCHIVED: [],
 };
+
+/** Statuses in which a product is listed on the marketplace / storefront. */
+export const PRODUCT_LISTED_STATUSES = ['PUBLISHED', 'OUT_OF_STOCK'] as const;
 
 // ---------- Company onboarding (real businesses, V2) ----------
 export const KYB_STATUSES = [
@@ -286,3 +290,27 @@ export const MARKETS = [
   'VN',
 ] as const;
 export type MarketCode = (typeof MARKETS)[number];
+
+// ---------- Catalogue & inventory (phase 3) ----------
+export const PRODUCT_UNITS = [
+  'piece',
+  'box',
+  'pack',
+  'bag',
+  'bottle',
+  'kg',
+  'tonne',
+  'set',
+  'carton',
+  'pallet',
+  'metre',
+  'litre',
+] as const;
+export type ProductUnit = (typeof PRODUCT_UNITS)[number];
+
+/** Signed movement types. RESERVE/RELEASE are holds, not physical moves. */
+export const INVENTORY_TX_TYPES = ['RECEIPT', 'ISSUE', 'ADJUSTMENT', 'DAMAGE', 'RETURN'] as const;
+export type InventoryTxType = (typeof INVENTORY_TX_TYPES)[number];
+
+/** Product content that requires (re-)approval when changed. */
+export const PRODUCT_EDITABLE_STATUSES = ['DRAFT', 'REJECTED'] as const;

@@ -70,6 +70,7 @@ export function TeamsPanel({
   const teams = useApi<TeamRow[]>(`/classes/${cls.id}/teams`);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
+  const [comment, setComment] = useState('');
 
   async function run(fn: () => Promise<unknown>, success?: (r: never) => string) {
     setBusy(true);
@@ -238,6 +239,13 @@ export function TeamsPanel({
         </Card>
       </div>
       <ApiErrorAlert error={error ?? teams.error} />
+      <Input
+        placeholder={t('reviewComment')}
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        maxLength={2000}
+        className="max-w-xl"
+      />
       <div className="rounded-md border bg-white">
         <Table>
           <TableHeader>
@@ -307,9 +315,9 @@ export function TeamsPanel({
   );
 
   async function review(companyId: string, action: 'approve' | 'reject') {
-    const comment = window.prompt(t('reviewComment')) ?? undefined;
     try {
       await post(`/companies/${companyId}/plan/${action}`, { comment: comment || undefined });
+      setComment('');
       await teams.reload();
     } catch (err) {
       toast.error(errorMessage(err, tc('error')));

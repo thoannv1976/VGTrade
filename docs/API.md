@@ -99,3 +99,26 @@ Bảng này được cập nhật khi mỗi endpoint được triển khai thậ
 | POST          | `/companies/:id/store/publish` · `/unpublish`       | `store.design`, công ty ACTIVE                                  |
 | POST          | `/companies/:id/assets`                             | `store.design` (PNG/JPEG/WebP ≤ 2 MB)                           |
 | GET           | `/public/stores/:slug`                              | đã đăng nhập; bản nháp chỉ thành viên                           |
+
+## Đã triển khai (GĐ 3)
+
+| Method       | Endpoint                                                                    | Quyền                                                                                  |
+| ------------ | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| GET          | `/categories` · `/markets`                                                  | đã đăng nhập                                                                           |
+| POST / PATCH | `/categories` · `/categories/:id`                                           | `catalog.manage`                                                                       |
+| PUT          | `/markets/:code`                                                            | `catalog.manage`                                                                       |
+| POST         | `/admin/catalog/bootstrap`                                                  | `catalog.manage` (idempotent)                                                          |
+| GET / POST   | `/companies/:id/products`                                                   | `company.read` / `products.create`                                                     |
+| POST         | `/companies/:id/products/import`                                            | `products.create` (`dryRun` mặc định true)                                             |
+| GET          | `/companies/:id/products/export.csv`                                        | `company.read`                                                                         |
+| GET          | `/classes/:id/products?status=`                                             | `products.approve` (hàng đợi duyệt)                                                    |
+| GET / PATCH  | `/products/:id`                                                             | `company.read` / nội dung `products.update` (chỉ DRAFT/REJECTED), giá `pricing.manage` |
+| PUT          | `/products/:id/cost`                                                        | `pricing.manage`                                                                       |
+| POST         | `/products/:id/duplicate` · `/images` · DELETE `/images/:index`             | `products.create` / `products.update`                                                  |
+| POST         | `/products/:id/submit` · `/publish` · `/unpublish`                          | `products.submit`                                                                      |
+| POST         | `/products/:id/review` · `/approve` · `/reject` · `/suspend` · `/reinstate` | `products.approve` hoặc `products.moderate`, không phải thành viên công ty             |
+| POST         | `/products/:id/revise` · `/archive`                                         | `products.update`                                                                      |
+| GET / POST   | `/companies/:id/warehouses`                                                 | `company.read` / `inventory.manage`                                                    |
+| GET          | `/companies/:id/inventory` · `/inventory/transactions`                      | `company.read`                                                                         |
+| POST         | `/companies/:id/inventory/transactions` · `/inventory/reservations`         | `inventory.manage` + header `Idempotency-Key`                                          |
+| DELETE       | `/companies/:id/inventory/reservations/:id`                                 | `inventory.manage`                                                                     |

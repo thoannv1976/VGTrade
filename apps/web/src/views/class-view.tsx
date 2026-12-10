@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/auth-context';
 import { isPlatformStaff } from '@/lib/roles';
 import { useApi } from '@/lib/use-api';
 import { ImportWizard } from './import-wizard';
+import { ProductReviewPanel } from './product-review-panel';
 import { MyTeamPanel, TeamsPanel } from './teams-panel';
 import { RoleBadges, StatusBadge } from './labels';
 
@@ -52,6 +53,7 @@ export function ClassView() {
   const { classId } = useParams<{ classId: string }>();
   const t = useTranslations('edu');
   const tt = useTranslations('teams');
+  const tp = useTranslations('products');
   const tc = useTranslations('common');
   const { me, memberships } = useAuth();
   const cls = useApi<ClassInfo>(`/classes/${classId}`);
@@ -90,6 +92,7 @@ export function ClassView() {
           <TabsList>
             <TabsTrigger value="members">{t('members')}</TabsTrigger>
             <TabsTrigger value="teams">{tt('tab')}</TabsTrigger>
+            <TabsTrigger value="review">{tp('reviewTab')}</TabsTrigger>
             <TabsTrigger value="import">{t('import')}</TabsTrigger>
             <TabsTrigger value="add">{t('addMember')}</TabsTrigger>
           </TabsList>
@@ -98,6 +101,9 @@ export function ClassView() {
           </TabsContent>
           <TabsContent value="teams">
             <TeamsPanel cls={c} onChange={cls.reload} />
+          </TabsContent>
+          <TabsContent value="review">
+            <ProductReviewPanel classId={classId} />
           </TabsContent>
           <TabsContent value="import">
             <ImportWizard classInfo={c} onImported={cls.reload} />

@@ -23,13 +23,23 @@ interface University {
 export function AdminHome() {
   const t = useTranslations('admin');
   const tc = useTranslations('common');
+  const tcat = useTranslations('catalog');
   const { me, call } = useAuth();
   const unis = useApi<University[]>('/universities');
   const [error, setError] = useState<unknown>();
   const staff = me ? isPlatformStaff(me) : false;
 
   return (
-    <PageShell title={t('title')}>
+    <PageShell
+      title={t('title')}
+      actions={
+        staff ? (
+          <Button variant="outline" nativeButton={false} render={<Link href="/admin/catalog" />}>
+            {tcat('title')}
+          </Button>
+        ) : null
+      }
+    >
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <h2 className="mb-3 text-lg font-semibold">{t('universities')}</h2>

@@ -334,3 +334,229 @@ export const UploadAssetSchema = z.object({
     .min(1)
     .max(Math.ceil((ASSET_MAX_BYTES * 4) / 3) + 4, 'Image is larger than 2 MB'),
 });
+
+// ---------- phase 3: catalogue, products, inventory ----------
+import { INVENTORY_TX_TYPES as _TX, PRODUCT_UNITS as _UNITS } from '@vgtrade/types';
+
+const LocalizedRequired = (max: number) =>
+  z.object({ en: z.string().trim().min(1).max(max), vi: z.string().trim().max(max).optional() });
+const LocalizedOpt = (max: number) =>
+  z.object({
+    en: z.string().trim().max(max).optional(),
+    vi: z.string().trim().max(max).optional(),
+  });
+
+export const CreateCategorySchema = z.object({
+  slug: SlugSchema,
+  name: LocalizedRequired(120),
+  parentId: IdSchema.nullable().optional(),
+  order: z.number().int().min(0).max(10_000).default(0),
+  /** Food/agri categories: lot number and expiry date required on receipt (FEFO). */
+  requiresLot: z.boolean().default(false),
+  /** Conditional goods need extra review before live trading (spec 5). */
+  restricted: z.boolean().default(false),
+});
+export const UpdateCategorySchema = CreateCategorySchema.omit({ slug: true })
+  .partial()
+  .extend({ active: z.boolean().optional() });
+
+export const UpsertMarketSchema = z.object({
+  name: LocalizedRequired(80),
+  currency: CurrencySchema,
+  languages: z
+    .array(z.string().regex(/^[a-z]{2}$/))
+    .min(1)
+    .max(5),
+  notes: z.string().trim().max(2000).optional(),
+  active: z.boolean().default(true),
+});
+
+export const SkuSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .min(2)
+  .max(40)
+  .regex(/^[A-Z0-9][A-Z0-9._-]*$/, 'SKU: letters, digits, dot, dash, underscore');
+
+export const WholesaleTierSchema = z.object({
+  minQty: z.number().int().min(1).max(10_000_000),
+  unitPriceMinor: AmountMinorSchema,
+});
+
+export const VariantSchema = z.object({
+  sku: SkuSchema,
+  options: z
+    .record(z.string().trim().min(1).max(30), z.string().trim().min(1).max(60))
+    .refine((o) => Object.keys(o).length <= 4, 'At most 4 options'),
+  retailPriceMinor: AmountMinorSchema.optional(),
+});
+
+const ProductContentShape = {
+  name: LocalizedRequired(200),
+  description: LocalizedOpt(8000),
+  brand: z.string().trim().max(80).optional(),
+  categoryId: IdSchema,
+  unit: z.enum(_UNITS),
+  originRegion: z.string().trim().max(120).optional(),
+  hsCode: z
+    .string()
+    .trim()
+    .regex(/^\d{4}(\.?\d{2}){0,3}$/, 'HS code: 4–10 digits')
+    .optional()
+    .or(z.literal('')),
+  weightGrams: z.number().int().min(0).max(100_000_000).optional(),
+  dimensionsCm: z
+    .object({
+      l: z.number().min(0).max(10_000),
+      w: z.number().min(0).max(10_000),
+      h: z.number().min(0).max(10_000),
+    })
+    .optional(),
+  leadTimeDays: z.number().int().min(0).max(365).optional(),
+  productionCapacity: z.string().trim().max(300).optional(),
+  certifications: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
+  allowedMarkets: z.array(MarketSchema).max(16).optional(),
+  incoterms: z.array(IncotermSchema).max(11).optional(),
+  videoUrl: z
+    .url({ protocol: /^https?$/ })
+    .max(500)
+    .optional()
+    .or(z.literal('')),
+  variants: z.array(VariantSchema).max(50).optional(),
+  preorder: z.boolean().optional(),
+  lowStockThreshold: z.number().int().min(0).max(1_000_000).optional(),
+};
+
+const ProductPriceShape = {
+  currency: CurrencySchema,
+  retailPriceMinor: AmountMinorSchema,
+  wholesaleTiers: z.array(WholesaleTierSchema).max(10).optional(),
+  moq: z.number().int().min(1).max(10_000_000),
+  samplePriceMinor: AmountMinorSchema.nullable().optional(),
+};
+
+function tiersValid(v: {
+  wholesaleTiers?: { minQty: number; unitPriceMinor: number }[];
+  retailPriceMinor?: number;
+}) {
+  const tiers = [...(v.wholesaleTiers ?? [])].sort((a, b) => a.minQty - b.minQty);
+  if (new Set(tiers.map((t) => t.minQty)).size !== tiers.length) return false;
+  // larger quantities must never cost more per unit
+  return tiers.every((t, i) => i === 0 || t.unitPriceMinor <= tiers[i - 1]!.unitPriceMinor);
+}
+
+export const CreateProductSchema = z
+  .object({ sku: SkuSchema, ...ProductContentShape, ...ProductPriceShape })
+  .refine(tiersValid, {
+    message: 'Wholesale tiers need distinct quantities and non-increasing prices',
+    path: ['wholesaleTiers'],
+  });
+export type CreateProductInput = z.infer<typeof CreateProductSchema>;
+
+export const UpdateProductSchema = z
+  .object({ ...ProductContentShape, ...ProductPriceShape })
+  .partial()
+  .refine(tiersValid, {
+    message: 'Wholesale tiers need distinct quantities and non-increasing prices',
+    path: ['wholesaleTiers'],
+  });
+export type UpdateProductInput = z.infer<typeof UpdateProductSchema>;
+
+/** Fields that only change pricing – editable after approval with pricing.manage. */
+export const PRICE_FIELDS = [
+  'currency',
+  'retailPriceMinor',
+  'wholesaleTiers',
+  'moq',
+  'samplePriceMinor',
+] as const;
+/** Operational fields – editable after approval with products.update. */
+export const OPERATIONAL_FIELDS = ['preorder', 'lowStockThreshold', 'leadTimeDays'] as const;
+
+export const ProductCostSchema = z.object({
+  costPriceMinor: AmountMinorSchema,
+  variantCosts: z.record(SkuSchema, AmountMinorSchema).optional(),
+});
+
+export const ProductReviewSchema = z.object({ comment: z.string().trim().max(2000).optional() });
+
+export const ProductImageSchema = z.object({
+  contentBase64: z
+    .string()
+    .min(1)
+    .max(Math.ceil((2 * 1024 * 1024 * 4) / 3) + 4, 'Image is larger than 2 MB'),
+});
+export const PRODUCT_MAX_IMAGES = 8;
+
+export const ProductImportSchema = ImportFileSchema.extend({
+  fileName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .regex(/\.csv$/i, 'Only .csv files are supported'),
+  dryRun: z.boolean().default(true),
+});
+
+export const CreateWarehouseSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .min(2)
+    .max(20)
+    .regex(/^[A-Z0-9-]+$/),
+  address: z.string().trim().max(300).optional(),
+  country: z.string().length(2).toUpperCase().default('VN'),
+});
+
+export const InventoryTxSchema = z
+  .object({
+    type: z.enum(_TX),
+    warehouseId: IdSchema,
+    sku: SkuSchema,
+    /** Positive for every type except ADJUSTMENT, which may be negative. */
+    quantity: z
+      .number()
+      .int()
+      .min(-10_000_000)
+      .max(10_000_000)
+      .refine((q) => q !== 0, 'Quantity cannot be 0'),
+    lotNumber: z.string().trim().max(60).optional(),
+    mfgDate: z.iso.date().optional(),
+    expiryDate: z.iso.date().optional(),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .refine((v) => v.type === 'ADJUSTMENT' || v.quantity > 0, {
+    message: 'Quantity must be positive',
+    path: ['quantity'],
+  })
+  .refine((v) => !v.mfgDate || !v.expiryDate || v.expiryDate > v.mfgDate, {
+    message: 'Expiry must be after manufacture date',
+    path: ['expiryDate'],
+  });
+export type InventoryTxInput = z.infer<typeof InventoryTxSchema>;
+
+export const ReservationSchema = z.object({
+  sku: SkuSchema,
+  quantity: z.number().int().min(1).max(10_000_000),
+  reference: z.string().trim().min(1).max(120),
+});
+
+export const ProductListQuerySchema = PaginationQuerySchema.extend({
+  status: z
+    .enum([
+      'DRAFT',
+      'SUBMITTED',
+      'UNDER_REVIEW',
+      'APPROVED',
+      'PUBLISHED',
+      'REJECTED',
+      'SUSPENDED',
+      'OUT_OF_STOCK',
+      'ARCHIVED',
+    ])
+    .optional(),
+});

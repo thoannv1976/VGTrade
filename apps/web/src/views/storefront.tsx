@@ -8,12 +8,27 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/i18n/locale-provider';
+import { fmt } from '@/lib/money';
 import { ApiError } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 import type { Localized, Section, StoreDoc } from './store-builder';
 
+interface StoreProduct {
+  id: string;
+  sku: string;
+  name: Localized & { en: string };
+  image: string | null;
+  currency: string;
+  minPriceMinor: number;
+  maxPriceMinor: number;
+  moq: number;
+  unit: string;
+  status: string;
+}
+
 interface StorefrontData {
   preview: boolean;
+  products: StoreProduct[];
   store: StoreDoc;
   company: Record<string, unknown> & {
     name: string;
@@ -49,6 +64,7 @@ export function Storefront() {
   const t = useTranslations('store');
   const tco = useTranslations('company');
   const ti = useTranslations('industries');
+  const tp = useTranslations('products');
   const tm = useTranslations('markets');
   const { locale } = useLocale();
   const res = useApi<StorefrontData>(`/public/stores/${slug}`);
@@ -91,7 +107,45 @@ export function Storefront() {
             <h2 className={tpl.heading} style={{ color: primary }}>
               {title}
             </h2>
-            <p className="mt-3 text-muted-foreground">{t('productsSoon')}</p>
+            {res.data!.products.length === 0 ? (
+              <p className="mt-3 text-muted-foreground">{tp('empty')}</p>
+            ) : (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {res.data!.products.map((prod) => (
+                  <div key={prod.id} className="overflow-hidden rounded-lg border bg-white">
+                    {prod.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- user-uploaded asset
+                      <img src={prod.image} alt="" className="aspect-square w-full object-cover" />
+                    ) : (
+                      <div
+                        className="grid aspect-square place-items-center text-4xl font-bold text-white"
+                        style={{ backgroundColor: accent }}
+                      >
+                        {loc(prod.name).slice(0, 1)}
+                      </div>
+                    )}
+                    <div className="space-y-1 p-3">
+                      <p className="line-clamp-2 font-medium">{loc(prod.name)}</p>
+                      <p className="font-semibold" style={{ color: primary }}>
+                        {fmt(prod.minPriceMinor, prod.currency, locale)}
+                        {prod.maxPriceMinor !== prod.minPriceMinor
+                          ? ` – ${fmt(prod.maxPriceMinor, prod.currency, locale)}`
+                          : ''}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {tp('minOrder', {
+                          moq: prod.moq,
+                          unit: tp(`units.${prod.unit}` as 'units.piece'),
+                        })}
+                      </p>
+                      {prod.status === 'OUT_OF_STOCK' ? (
+                        <Badge variant="destructive">{tp('outOfStock')}</Badge>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         );
       case 'certifications':

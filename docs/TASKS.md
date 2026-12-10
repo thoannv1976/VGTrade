@@ -53,14 +53,31 @@ của sản phẩm làm ở GĐ 3–4; MFA cho vai trò nhạy cảm để V2.
 - [x] Gỡ sinh viên khỏi lớp ⇒ mất quyền công ty ngay; lớp LOCKED ⇒ dữ liệu công ty chỉ đọc
 - [x] Web: tab "Nhóm & công ty" cho giảng viên, khung "Nhóm của tôi" cho sinh viên, Seller Center (5 tab), trang gian hàng
 - [x] Test tích hợp: 19 test (T02, T03, T04, T22 cấp công ty, ma trận chức danh qua API, tự lập nhóm, tải ảnh, khóa lớp)
-- [ ] ⏸ Điểm dừng duyệt #1 – chờ thầy dùng thử
+- [x] ⏸ Điểm dừng duyệt #1 – thầy đã duyệt (10/12/2026)
 
 **Hạn chế đã biết:** "Sản phẩm nổi bật" và nút "Yêu cầu báo giá" trên gian hàng là chỗ giữ chỗ cho GĐ 3 và GĐ 6;
 chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video chỉ hiển thị dạng liên kết.
 
+## GĐ 3 – Sản phẩm & Kho ✅
+
+- [x] Danh mục đa cấp không giới hạn (quản trị sàn), cờ "bắt buộc số lô" và "hàng có điều kiện" kế thừa từ danh mục cha; tạo sẵn 10 ngành + 32 danh mục con theo đặc tả
+- [x] Thị trường (16 mặc định) với tiền tệ, ngôn ngữ, bật/tắt
+- [x] Sản phẩm đa ngôn ngữ (EN bắt buộc, VI), SKU duy nhất trong công ty, biến thể (≤ 50), giá lẻ, giá sỉ theo bậc (kiểm tra không tăng giá theo số lượng), MOQ, giá mẫu, HS code, khối lượng, thời gian chuẩn bị, thị trường, Incoterms, chứng nhận, video
+- [x] Giá vốn lưu riêng `productCosts` – chỉ CEO/CFO/CSO/CPO (và giảng viên) xem; tiền tệ luôn là số nguyên minor units
+- [x] Phân quyền theo chức danh: tạo/sửa nội dung (CEO, COO, CPO), giá (CEO, CSO, CFO, CPO), gửi duyệt/xuất bản (CEO, COO, CPO), kho (CEO, COO)
+- [x] Quy trình `DRAFT → SUBMITTED → UNDER_REVIEW → APPROVED → PUBLISHED` (+ REJECTED, SUSPENDED, OUT_OF_STOCK, ARCHIVED); giảng viên duyệt/trả lại/đình chỉ kèm nhận xét; công ty chưa ACTIVE không được bán; "sửa nội dung" đưa sản phẩm về nháp
+- [x] Ảnh sản phẩm (≤ 8, kiểm tra magic bytes), sao chép sản phẩm
+- [x] Import CSV có chạy thử, lỗi từng dòng; export CSV chống chèn công thức (formula injection)
+- [x] Kho: nhiều kho, nhập/xuất/điều chỉnh/hàng lỗi/hàng trả, lô + ngày SX + hạn dùng, xuất FEFO, giữ hàng/bỏ giữ, cảnh báo tồn thấp & sắp hết hạn, nhật ký giao dịch kho
+- [x] Không bán vượt tồn: mọi thao tác kho chạy trong transaction + Idempotency-Key; tự chuyển OUT_OF_STOCK ↔ PUBLISHED
+- [x] Web: tab Sản phẩm (danh sách, import/export), trình soạn sản phẩm, tab Kho, tab Duyệt sản phẩm của giảng viên, trang Danh mục sàn, thẻ sản phẩm trên gian hàng
+- [x] Test tích hợp: 20 test (T06, T07, T09 ở mức kho, FEFO, idempotency, ma trận quyền, CSV)
+
+**Hạn chế đã biết:** tìm kiếm toàn văn chưa có (GĐ 4); biến thể dùng chung kho theo SKU riêng nhưng giá vốn biến thể
+chỉ nhập qua API; chưa có upload ảnh hàng loạt.
+
 ## GĐ 3 → GĐ 10
 
-- [ ] GĐ 3 – Sản phẩm & kho: danh mục, sản phẩm đa ngôn ngữ, SKU, giá sỉ theo bậc, giá vốn tách riêng, quy trình duyệt, nhiều kho, lô/hạn dùng (T06, T07)
 - [ ] GĐ 4 – Marketplace công khai: trang chủ, tìm kiếm/lọc, chi tiết sản phẩm, gian hàng, đa tiền tệ
 - [ ] GĐ 5 – B2C: giỏ nhiều nhà bán, tách đơn, thanh toán & vận chuyển giả lập, webhook chống trùng, hoàn tiền (T08–T11, T14, T23)
 - [ ] GĐ 6 – B2B: RFQ, gợi ý nhà cung cấp, báo giá nhiều phiên bản, Incoterms, PDF, PI, chat (T12, T13)
@@ -80,6 +97,8 @@ chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video 
 | T07  | Sản phẩm chưa duyệt không hiện            | 0–4  | [~] Rules đã test; còn API marketplace                         |
 | T18  | Thu hồi quyền                             | 0–1  | [x] thu hồi membership + khóa tài khoản/thu hồi token          |
 | T21  | Import file lỗi không làm hỏng dữ liệu    | 1    | [x]                                                            |
+| T06  | Công ty tạo sản phẩm, lưu đúng dữ liệu    | 3    | [x]                                                            |
 | T22  | Đổi id phạm vi trên request bị từ chối    | 0–2  | [x] classId/scopeId; [ ] companyId (GĐ 2)                      |
 | T23  | Training gọi API thanh toán thật bị chặn  | 0–5  | [~] API không khởi động LIVE khi chưa bật; còn PaymentProvider |
-| Khác | T06, T08–T17, T19, T20, T24, T25          | 3–10 | [ ]                                                            |
+| T09  | Hai người đặt sản phẩm cuối cùng          | 3–5  | [~] giữ hàng đồng thời ở kho đã test; checkout GĐ 5            |
+| Khác | T08, T10–T17, T19, T20, T24, T25          | 4–10 | [ ]                                                            |

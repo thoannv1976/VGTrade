@@ -103,6 +103,7 @@ try {
     );
   await auth.setCustomUserClaims(sa0.uid, { platformRoles: ['SUPER_ADMIN'] });
   const sa = await account(saEmail, 'Super Admin', 'Super Admin');
+  await call(sa, 'POST', '/admin/catalog/bootstrap'); // default categories & markets
 
   // 2. university + its admin
   const tenantId = 'demo-university';
@@ -258,13 +259,87 @@ try {
   });
   await call(ceo, 'POST', `/companies/${companyId}/plan/submit`);
 
+  // 9. phase 3: catalogue, one product waiting for approval, one draft, stock with lots (FEFO)
+  const drip = await call<{ id: string }>(ceo, 'POST', `/companies/${companyId}/products`, {
+    sku: 'VGC-DRIP-001',
+    name: { en: 'Vietnamese Premium Drip Coffee', vi: 'Cà phê túi lọc cao cấp' },
+    description: {
+      en: 'Single-origin Robusta & Arabica blend from Lam Dong, packed in convenient drip bags. Roasted weekly, nitrogen-flushed.',
+      vi: 'Cà phê túi lọc phối trộn Robusta & Arabica Lâm Đồng, rang mỗi tuần, đóng gói nitơ.',
+    },
+    brand: 'VGC',
+    categoryId: 'coffee',
+    unit: 'box',
+    currency: 'USD',
+    retailPriceMinor: 1200,
+    wholesaleTiers: [
+      { minQty: 20, unitPriceMinor: 1000 },
+      { minQty: 100, unitPriceMinor: 800 },
+      { minQty: 500, unitPriceMinor: 650 },
+      { minQty: 1000, unitPriceMinor: 550 },
+    ],
+    moq: 20,
+    samplePriceMinor: 500,
+    hsCode: '0901.21',
+    weightGrams: 250,
+    leadTimeDays: 14,
+    originRegion: 'Lam Dong',
+    allowedMarkets: ['JP', 'SG'],
+    incoterms: ['FOB', 'CIF'],
+    certifications: ['HACCP (declared)'],
+    variants: [
+      { sku: 'VGC-DRIP-001-10', options: { pack: '10 bags' } },
+      { sku: 'VGC-DRIP-001-20', options: { pack: '20 bags' }, retailPriceMinor: 2200 },
+    ],
+  });
+  await call(ceo, 'PUT', `/products/${drip.id}/cost`, { costPriceMinor: 420 });
+  await call(ceo, 'POST', `/products/${drip.id}/submit`);
+  await call(ceo, 'POST', `/companies/${companyId}/products`, {
+    sku: 'VGC-BEAN-500',
+    name: { en: 'Roasted Robusta Beans 500 g', vi: 'Cà phê Robusta rang hạt 500 g' },
+    description: { en: 'Medium-dark roasted Robusta beans from Dak Lak.' },
+    categoryId: 'coffee',
+    unit: 'bag',
+    currency: 'USD',
+    retailPriceMinor: 900,
+    moq: 50,
+    allowedMarkets: ['JP'],
+  });
+  const wh = `${companyId}-main`;
+  await fetch(`${base}/companies/${companyId}/warehouses`, {
+    headers: { authorization: `Bearer ${ceo}` },
+  });
+  for (const [lot, qty, mfg, exp] of [
+    ['LOT-2611-A', 300, '2026-11-01', '2027-05-01'],
+    ['LOT-2612-B', 200, '2026-12-01', '2027-06-01'],
+  ] as const) {
+    const res = await fetch(`${base}/companies/${companyId}/inventory/transactions`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${ceo}`,
+        'idempotency-key': `seed-${lot}`,
+      },
+      body: JSON.stringify({
+        type: 'RECEIPT',
+        warehouseId: wh,
+        sku: 'VGC-DRIP-001',
+        quantity: qty,
+        lotNumber: lot,
+        mfgDate: mfg,
+        expiryDate: exp,
+      }),
+    });
+    if (!res.ok) throw new Error(`inventory receipt failed: ${res.status} ${await res.text()}`);
+  }
+
   const file = resolve(process.cwd(), '../../demo-accounts.local.txt');
   writeFileSync(
     file,
     [
       `# VGTrade demo accounts – LOCAL EMULATOR ONLY (${new Date().toISOString()})`,
       `# Class ${code} (${cls.id}) – import: ${JSON.stringify(commit.summary)} – teams: ${formed.teamsCreated}`,
-      '# Vietnam Global Coffee (student001–005) has submitted its plan – sign in as the lecturer to approve it.',
+      '# Vietnam Global Coffee (student001–005) has submitted its plan and product VGC-DRIP-001 – sign in as the lecturer to approve both.',
       '# Other imported students (student004…030) activate via /activate (emails appear in the Auth emulator).',
       ...credentials,
       '',

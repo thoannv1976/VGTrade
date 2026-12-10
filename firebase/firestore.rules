@@ -36,7 +36,7 @@ service cloud.firestore {
     // Published catalogue – training marketplace is not public on the Internet by default,
     // so a signed-in user is required.
     match /products/{id} {
-      allow get, list: if signedIn() && resource.data.status == 'PUBLISHED';
+      allow get, list: if signedIn() && resource.data.status in ['PUBLISHED', 'OUT_OF_STOCK'];
       allow write: if false;
     }
     match /stores/{id} {

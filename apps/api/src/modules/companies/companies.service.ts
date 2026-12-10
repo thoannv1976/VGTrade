@@ -76,6 +76,8 @@ export class CompaniesService {
         'teams.manage',
         'class.manage',
         'finance.read',
+        'products.create',
+        'inventory.manage',
       ] as Permission[]
     ).filter((perm) => can(p, perm, scope));
     return {
