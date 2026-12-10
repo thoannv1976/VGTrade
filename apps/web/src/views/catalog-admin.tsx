@@ -20,6 +20,7 @@ import {
 import { useAuth } from '@/lib/auth-context';
 import { useApi } from '@/lib/use-api';
 import { useCategoryOptions } from '@/lib/use-categories';
+import { FxEditor } from './fx-editor';
 
 interface Market {
   id: string;
@@ -224,6 +225,7 @@ export function CatalogAdmin() {
           </Table>
         </CardContent>
       </Card>
+      <FxEditor />
     </PageShell>
   );
 }

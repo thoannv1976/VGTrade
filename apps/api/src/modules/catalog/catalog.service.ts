@@ -48,6 +48,16 @@ export class CatalogService {
     );
   }
 
+  /** Active categories – public reference data. */
+  async activeCategories() {
+    const snap = await this.db
+      .collection('categories')
+      .where('active', '==', true)
+      .limit(2000)
+      .get();
+    return snap.docs.map((d) => withId(d.id, d.data() as CategoryDoc));
+  }
+
   async getCategory(id: string): Promise<CategoryDoc & { id: string }> {
     const snap = await this.db.collection('categories').doc(id).get();
     if (!snap.exists) throw NotFound('Category');

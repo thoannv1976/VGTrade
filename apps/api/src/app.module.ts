@@ -26,6 +26,9 @@ import { TeamsService } from './modules/companies/teams.service.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { ImportsController } from './modules/imports/imports.controller.js';
 import { ImportsService } from './modules/imports/imports.service.js';
+import { FxService } from './modules/marketplace/fx.service.js';
+import { MarketplaceController } from './modules/marketplace/marketplace.controller.js';
+import { MarketplaceService } from './modules/marketplace/marketplace.service.js';
 import { MeController } from './modules/me/me.controller.js';
 import { MembershipsController } from './modules/memberships/memberships.controller.js';
 import { MembershipsService } from './modules/memberships/memberships.service.js';
@@ -63,6 +66,7 @@ export class AppModule {
         CatalogController,
         ProductsController,
         InventoryController,
+        MarketplaceController,
       ],
       providers: [
         { provide: APP_ENV, useValue: env },
@@ -80,6 +84,8 @@ export class AppModule {
         ProductsService,
         ProductsCsvService,
         InventoryService,
+        FxService,
+        MarketplaceService,
       ],
       exports: [APP_ENV],
     };

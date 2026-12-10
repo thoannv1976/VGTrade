@@ -333,6 +333,220 @@ try {
     if (!res.ok) throw new Error(`inventory receipt failed: ${res.status} ${await res.text()}`);
   }
 
+  // 10. phase 4: three more companies are active and selling, so the marketplace has content
+  const teams = await call<{ name: string; companyId: string }[]>(
+    lecturer,
+    'GET',
+    `/classes/${cls.id}/teams`,
+  );
+  const companyOf = (group: string) => teams.find((x) => x.name === group)!.companyId;
+  const PLAN_TEXT = (topic: string) =>
+    Object.fromEntries(
+      [
+        'valueProposition',
+        'customerSegments',
+        'channels',
+        'customerRelationships',
+        'revenueStreams',
+        'keyResources',
+        'keyActivities',
+        'keyPartners',
+        'costStructure',
+        'exportPlan',
+      ].map((k) => [
+        k,
+        `${topic}: ${k} prepared by the student team for the export business plan (simulated).`,
+      ]),
+    );
+  const launches: {
+    group: string;
+    ceo: string;
+    industry: string;
+    markets: string[];
+    products: Record<string, unknown>[];
+  }[] = [
+    {
+      group: 'Group 02',
+      ceo: '006',
+      industry: 'processed-food',
+      markets: ['US', 'SG'],
+      products: [
+        {
+          sku: 'MTF-MANGO-200',
+          name: { en: 'Soft Dried Mango 200 g', vi: 'Xoài sấy dẻo 200 g' },
+          categoryId: 'dried-fruit',
+          unit: 'pack',
+          currency: 'USD',
+          retailPriceMinor: 450,
+          moq: 200,
+          wholesaleTiers: [
+            { minQty: 500, unitPriceMinor: 320 },
+            { minQty: 2000, unitPriceMinor: 280 },
+          ],
+          allowedMarkets: ['US', 'SG'],
+          incoterms: ['FOB', 'CIF'],
+          certifications: ['HACCP (declared)'],
+          hsCode: '0813.40',
+        },
+        {
+          sku: 'MTF-JACK-250',
+          name: { en: 'Vacuum-fried Jackfruit Chips', vi: 'Mít sấy giòn' },
+          categoryId: 'snacks',
+          unit: 'bag',
+          currency: 'USD',
+          retailPriceMinor: 380,
+          moq: 300,
+          wholesaleTiers: [{ minQty: 1000, unitPriceMinor: 260 }],
+          allowedMarkets: ['US'],
+          incoterms: ['FOB'],
+        },
+        {
+          sku: 'MTF-COCO-CHIP',
+          name: { en: 'Toasted Coconut Chips', vi: 'Dừa sấy giòn' },
+          categoryId: 'coconut-products',
+          unit: 'bag',
+          currency: 'SGD',
+          retailPriceMinor: 520,
+          moq: 100,
+          allowedMarkets: ['SG'],
+          incoterms: ['CIF'],
+        },
+      ],
+    },
+    {
+      group: 'Group 03',
+      ceo: '011',
+      industry: 'handicrafts',
+      markets: ['DE', 'EU'],
+      products: [
+        {
+          sku: 'VBE-TRAY-L',
+          name: { en: 'Woven Bamboo Serving Tray', vi: 'Khay tre đan' },
+          categoryId: 'bamboo-rattan',
+          unit: 'piece',
+          currency: 'EUR',
+          retailPriceMinor: 1290,
+          moq: 50,
+          wholesaleTiers: [
+            { minQty: 200, unitPriceMinor: 890 },
+            { minQty: 1000, unitPriceMinor: 690 },
+          ],
+          allowedMarkets: ['DE', 'EU', 'FR'],
+          incoterms: ['FOB', 'DAP'],
+          preorder: true,
+        },
+        {
+          sku: 'VBE-BASKET-M',
+          name: { en: 'Rattan Storage Basket', vi: 'Giỏ mây đựng đồ' },
+          categoryId: 'bamboo-rattan',
+          unit: 'piece',
+          currency: 'EUR',
+          retailPriceMinor: 1590,
+          moq: 30,
+          allowedMarkets: ['DE', 'EU'],
+          incoterms: ['FOB'],
+          preorder: true,
+        },
+        {
+          sku: 'VBE-STRAW-100',
+          name: { en: 'Reusable Bamboo Straws (100)', vi: 'Ống hút tre (100 cái)' },
+          categoryId: 'reusable-products',
+          unit: 'box',
+          currency: 'USD',
+          retailPriceMinor: 900,
+          moq: 100,
+          wholesaleTiers: [{ minQty: 500, unitPriceMinor: 650 }],
+          allowedMarkets: ['US', 'EU', 'AU'],
+          incoterms: ['FOB'],
+          certifications: ['FSC bamboo (declared)'],
+        },
+      ],
+    },
+    {
+      group: 'Group 05',
+      ceo: '021',
+      industry: 'ceramics',
+      markets: ['JP'],
+      products: [
+        {
+          sku: 'HCG-BOWL-SET',
+          name: { en: 'Bat Trang Hand-painted Bowl Set', vi: 'Bộ bát gốm Bát Tràng vẽ tay' },
+          categoryId: 'tableware',
+          unit: 'set',
+          currency: 'JPY',
+          retailPriceMinor: 4800,
+          moq: 20,
+          wholesaleTiers: [{ minQty: 100, unitPriceMinor: 3600 }],
+          allowedMarkets: ['JP'],
+          incoterms: ['CIF'],
+        },
+        {
+          sku: 'HCG-VASE-30',
+          name: { en: 'Celadon Vase 30 cm', vi: 'Bình gốm men ngọc 30 cm' },
+          categoryId: 'decor-ceramics',
+          unit: 'piece',
+          currency: 'USD',
+          retailPriceMinor: 3500,
+          moq: 10,
+          allowedMarkets: ['JP', 'US'],
+          incoterms: ['FOB'],
+          preorder: true,
+        },
+      ],
+    },
+  ];
+  for (const l of launches) {
+    const token = await account(
+      `student${l.ceo}@example.test`,
+      `Sinh viên ${l.ceo}`,
+      `Student – CEO ${l.group}`,
+    );
+    const co = companyOf(l.group);
+    await call(token, 'PATCH', `/companies/${co}`, {
+      industry: l.industry,
+      mainProducts: l.products.map((x) => (x.name as { en: string }).en).join(', '),
+      targetMarkets: l.markets,
+      introduction: `Student training company (${l.group}) exporting Vietnamese products.`,
+    });
+    await call(token, 'PUT', `/companies/${co}/plan`, PLAN_TEXT(l.group));
+    await call(token, 'POST', `/companies/${co}/plan/submit`);
+    await call(lecturer, 'POST', `/companies/${co}/plan/approve`, {
+      comment: 'Approved for the demo marketplace.',
+    });
+    await call(token, 'POST', `/companies/${co}/store/publish`);
+    for (const prod of l.products) {
+      const created = await call<{ id: string }>(token, 'POST', `/companies/${co}/products`, {
+        description: {
+          en: `${(prod.name as { en: string }).en} – export-quality Vietnamese product from a student training company (simulated).`,
+        },
+        ...prod,
+      });
+      await call(token, 'POST', `/products/${created.id}/submit`);
+      await call(lecturer, 'POST', `/products/${created.id}/approve`, {});
+      if (!prod.preorder) {
+        const res = await fetch(`${base}/companies/${co}/inventory/transactions`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            authorization: `Bearer ${token}`,
+            'idempotency-key': `seed-${prod.sku as string}`,
+          },
+          body: JSON.stringify({
+            type: 'RECEIPT',
+            warehouseId: `${co}-main`,
+            sku: prod.sku,
+            quantity: 1000,
+            lotNumber: `LOT-${prod.sku as string}`,
+            mfgDate: '2026-11-15',
+            expiryDate: '2027-11-15',
+          }),
+        });
+        if (!res.ok) throw new Error(`receipt failed: ${res.status} ${await res.text()}`);
+      }
+      await call(token, 'POST', `/products/${created.id}/publish`);
+    }
+  }
+
   const file = resolve(process.cwd(), '../../demo-accounts.local.txt');
   writeFileSync(
     file,

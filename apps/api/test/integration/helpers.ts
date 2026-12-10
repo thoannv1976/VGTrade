@@ -33,7 +33,11 @@ export async function resetEmulators(): Promise<void> {
 }
 
 export async function createApp(): Promise<INestApplication> {
-  const env = loadEnv({ FIREBASE_PROJECT_ID: PROJECT_ID, RATE_LIMIT_PER_MINUTE: '100000' });
+  const env = loadEnv({
+    FIREBASE_PROJECT_ID: PROJECT_ID,
+    RATE_LIMIT_PER_MINUTE: '100000',
+    SEARCH_CACHE_TTL_MS: '0',
+  });
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule.register(env)],
   }).compile();

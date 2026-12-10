@@ -101,3 +101,57 @@ export function slugify(input: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 80);
 }
+
+/** Rates are integers scaled by 1e6 = units of currency per 1 USD (USD itself = 1_000_000). */
+export const RATE_SCALE = 1_000_000;
+
+/**
+ * Convert minor units between two currencies through a USD-based rate table, exact integer
+ * maths (BigInt) with half-up rounding. Returns null when a rate is missing.
+ */
+export function convertViaBase(
+  amountMinor: number,
+  from: string,
+  to: string,
+  rates: Readonly<Record<string, number>>,
+): number | null {
+  assertMinor(amountMinor);
+  if (from === to) return amountMinor;
+  const rFrom = from === 'USD' ? RATE_SCALE : rates[from];
+  const rTo = to === 'USD' ? RATE_SCALE : rates[to];
+  if (!rFrom || !rTo) return null;
+  const num = BigInt(amountMinor) * BigInt(rTo) * 10n ** BigInt(minorDigits(to));
+  const den = BigInt(rFrom) * 10n ** BigInt(minorDigits(from));
+  const sign = num < 0n ? -1n : 1n;
+  const abs = num < 0n ? -num : num;
+  const q = abs / den;
+  const r = abs % den;
+  return Number(sign * (r * 2n >= den ? q + 1n : q));
+}
+
+/** Levenshtein distance (small strings only – used for "did you mean"). */
+export function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 3) return 99;
+  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = prev[0]!;
+    prev[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = prev[j]!;
+      prev[j] = Math.min(prev[j]! + 1, prev[j - 1]! + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diag = tmp;
+    }
+  }
+  return prev[b.length]!;
+}
+
+/** Search tokens: lower-case ASCII words (Vietnamese diacritics removed), ≥ 2 chars. */
+export function searchTokens(text: string): string[] {
+  return [
+    ...new Set(
+      slugify(text)
+        .split('-')
+        .filter((w) => w.length >= 2),
+    ),
+  ];
+}

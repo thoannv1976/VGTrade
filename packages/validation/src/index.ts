@@ -394,7 +394,7 @@ export const VariantSchema = z.object({
 
 const ProductContentShape = {
   name: LocalizedRequired(200),
-  description: LocalizedOpt(8000),
+  description: LocalizedOpt(8000).optional(),
   brand: z.string().trim().max(80).optional(),
   categoryId: IdSchema,
   unit: z.enum(_UNITS),
@@ -559,4 +559,50 @@ export const ProductListQuerySchema = PaginationQuerySchema.extend({
       'ARCHIVED',
     ])
     .optional(),
+});
+
+// ---------- phase 4: marketplace ----------
+export const MARKETPLACE_SORTS = ['relevance', 'price_asc', 'price_desc', 'newest'] as const;
+
+const decimalString = z
+  .string()
+  .trim()
+  .regex(/^\d+(\.\d+)?$/, 'Use a decimal number')
+  .optional();
+
+export const MarketplaceSearchSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  category: IdSchema.optional(),
+  market: z.string().trim().toUpperCase().length(2).optional(),
+  currency: CurrencySchema.default('USD'),
+  minPrice: decimalString,
+  maxPrice: decimalString,
+  moqMax: z.coerce.number().int().min(1).optional(),
+  certified: z.enum(['true', 'false']).optional(),
+  inStock: z.enum(['true', 'false']).optional(),
+  supplier: z.string().trim().max(80).optional(),
+  sort: z.enum(MARKETPLACE_SORTS).default('relevance'),
+  limit: z.coerce.number().int().min(1).max(60).default(24),
+  offset: z.coerce.number().int().min(0).max(1000).default(0),
+});
+export type MarketplaceSearch = z.infer<typeof MarketplaceSearchSchema>;
+
+export const SupplierSearchSchema = z.object({
+  q: z.string().trim().max(80).optional(),
+  industry: z.string().trim().max(40).optional(),
+  market: z.string().trim().toUpperCase().length(2).optional(),
+  limit: z.coerce.number().int().min(1).max(60).default(24),
+  offset: z.coerce.number().int().min(0).max(1000).default(0),
+});
+
+/** Rates as decimal strings: units of currency per 1 USD, up to 6 decimals. */
+export const ExchangeRatesSchema = z.object({
+  rates: z.partialRecord(
+    CurrencySchema,
+    z
+      .string()
+      .trim()
+      .regex(/^\d{1,9}(\.\d{1,6})?$/, 'Up to 6 decimals'),
+  ),
+  source: z.string().trim().max(120).default('manual'),
 });

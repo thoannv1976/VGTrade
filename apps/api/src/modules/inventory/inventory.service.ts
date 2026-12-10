@@ -190,6 +190,8 @@ export class InventoryService {
     const idem = this.idemRef(companyId, idempotencyKey);
     const requestHash = this.hash(input);
     const productId = await this.resolveSku(companyId, input.sku);
+    if (input.warehouseId === `${companyId}-main`)
+      await this.ensureDefaultWarehouse(companyId, company);
     const whSnap = await this.db.collection('warehouses').doc(input.warehouseId).get();
     if (!whSnap.exists || whSnap.get('companyId') !== companyId) throw NotFound('Warehouse');
 

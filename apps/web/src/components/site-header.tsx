@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { type AppLocale, useLocale } from '@/i18n/locale-provider';
 import { useAuth } from '@/lib/auth-context';
+import { DISPLAY_CURRENCIES, useCurrency } from '@/lib/currency';
 import { isAdmin } from '@/lib/roles';
 import { ModeBadge } from './mode-badge';
 
@@ -21,10 +22,13 @@ export function SiteHeader() {
   const t = useTranslations('nav');
   const { user, me, memberships, signOut } = useAuth();
   const { locale, setLocale } = useLocale();
+  const { currency, setCurrency } = useCurrency();
   const router = useRouter();
 
   const nav = [
     { href: '/', label: t('marketplace') },
+    { href: '/products', label: t('products') },
+    { href: '/suppliers', label: t('suppliers') },
     { href: '/buyer', label: t('buyer') },
     { href: '/seller', label: t('seller') },
     { href: '/edu', label: t('edu') },
@@ -59,6 +63,20 @@ export function SiteHeader() {
             >
               <option value="en">EN</option>
               <option value="vi">VI</option>
+            </select>
+          </label>
+          <label className="rounded-md px-2 py-1.5 text-white/85 hover:bg-white/10">
+            <span className="sr-only">Currency</span>
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="bg-transparent text-sm outline-none [&>option]:text-slate-900"
+            >
+              {DISPLAY_CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
             </select>
           </label>
           {user ? (

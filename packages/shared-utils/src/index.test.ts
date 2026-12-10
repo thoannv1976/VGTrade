@@ -46,3 +46,25 @@ describe('slugify', () => {
     expect(slugify('Vietnam Global Coffee')).toBe('vietnam-global-coffee');
   });
 });
+
+import { convertViaBase, editDistance, searchTokens } from './index';
+
+describe('convertViaBase', () => {
+  const rates = { EUR: 920_000, JPY: 150_000_000, VND: 25_400_000_000 };
+  it('converts through USD with integer maths', () => {
+    expect(convertViaBase(1000, 'USD', 'EUR', rates)).toBe(920); // $10 → €9.20
+    expect(convertViaBase(1000, 'USD', 'JPY', rates)).toBe(1500); // $10 → ¥1500
+    expect(convertViaBase(920, 'EUR', 'USD', rates)).toBe(1000);
+    expect(convertViaBase(1500, 'JPY', 'EUR', rates)).toBe(920);
+    expect(convertViaBase(1200, 'USD', 'VND', rates)).toBe(304800); // $12 → ₫304,800
+    expect(convertViaBase(5, 'USD', 'GBP', rates)).toBeNull();
+  });
+});
+
+describe('search helpers', () => {
+  it('tokenises Vietnamese and measures edit distance', () => {
+    expect(searchTokens('Cà phê túi lọc')).toEqual(['ca', 'phe', 'tui', 'loc']);
+    expect(editDistance('cofee', 'coffee')).toBe(1);
+    expect(editDistance('tea', 'bamboo')).toBeGreaterThan(2);
+  });
+});

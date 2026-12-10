@@ -91,6 +91,11 @@ export function keywordsFor(p: {
 }
 
 /** Recalculate the automatic OUT_OF_STOCK ↔ PUBLISHED status after a stock change. */
+/** Listed = visible on the marketplace and storefronts. */
+export function isListed(status: ProductStatus): boolean {
+  return (PRODUCT_LISTED_STATUSES as readonly string[]).includes(status);
+}
+
 export function autoStockStatus(
   status: ProductStatus,
   available: number,
@@ -261,6 +266,7 @@ export class ProductsService {
       storeId: companyId,
       mode: company.mode,
       status: 'DRAFT',
+      listed: false,
       sku: input.sku,
       name: input.name,
       description: input.description ?? {},
@@ -567,7 +573,12 @@ export class ProductsService {
         final = autoStockStatus('PUBLISHED', fresh.stockAvailable, fresh.preorder);
       if (!canTransition(PRODUCT_TRANSITIONS, fresh.status, final))
         throw InvalidTransition(fresh.status, final);
-      tx.update(ref, { status: final, ...opts.extra, updatedAt: serverNow() });
+      tx.update(ref, {
+        status: final,
+        listed: isListed(final),
+        ...opts.extra,
+        updatedAt: serverNow(),
+      });
     });
     await this.audit.log({
       actorUid: p.uid,

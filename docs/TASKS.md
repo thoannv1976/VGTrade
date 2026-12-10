@@ -76,9 +76,23 @@ chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video 
 **Hạn chế đã biết:** tìm kiếm toàn văn chưa có (GĐ 4); biến thể dùng chung kho theo SKU riêng nhưng giá vốn biến thể
 chỉ nhập qua API; chưa có upload ảnh hàng loạt.
 
+## GĐ 4 – Sàn giao dịch ✅
+
+- [x] Trang chủ sàn: ô tìm kiếm có gợi ý, danh mục, sản phẩm nổi bật, sản phẩm theo thị trường (US, JP, EU, SG), nhà cung cấp
+- [x] Tìm kiếm: theo tên EN/VI (không dấu), SKU, nhà cung cấp; lọc danh mục (gồm danh mục con), thị trường, khoảng giá (mọi tiền tệ), MOQ tối đa, có chứng nhận, còn hàng/đặt trước; sắp xếp phù hợp/giá/mới nhất; facet; phân trang
+- [x] Gợi ý từ khóa (autocomplete), "Có phải bạn muốn tìm…" (sửa lỗi chính tả), lịch sử tìm kiếm riêng của người dùng (xóa được)
+- [x] Chi tiết sản phẩm: ảnh, bảng giá sỉ (quy đổi + giá gốc), MOQ, giá mẫu, biến thể, thông số, thị trường, Incoterms, chứng nhận (ghi rõ tự khai), nhà cung cấp, sản phẩm tương tự; nút mua/RFQ chờ GĐ 5–6
+- [x] Trang nhà cung cấp, trang tất cả danh mục
+- [x] Đa tiền tệ: người mua chọn tiền tệ hiển thị; giá quy đổi bằng số nguyên (BigInt) qua bảng tỷ giá USD; quản trị/giảng viên cập nhật tỷ giá (công cụ mô phỏng biến động), lưu lịch sử tỷ giá
+- [x] Chỉ sản phẩm đã duyệt & đang bán xuất hiện (cờ `listed`); sàn thực hành yêu cầu đăng nhập; không lộ giá vốn/dữ liệu nội bộ
+- [x] Test tích hợp: 14 test (T07 cấp sàn, tìm kiếm, bộ lọc, quy đổi tiền tệ, gợi ý, lịch sử, nhà cung cấp, tỷ giá)
+
+**Hạn chế đã biết:** tìm kiếm MVP quét tối đa 500 ứng viên/truy vấn rồi xếp hạng trong bộ nhớ – đủ cho quy mô lớp học;
+cần search engine riêng (Typesense/Algolia) khi vượt ~10.000 sản phẩm. Chưa có tìm bằng hình ảnh/ngữ nghĩa (V2).
+Sàn chưa SEO công khai vì chế độ TRAINING không công khai trên Internet.
+
 ## GĐ 3 → GĐ 10
 
-- [ ] GĐ 4 – Marketplace công khai: trang chủ, tìm kiếm/lọc, chi tiết sản phẩm, gian hàng, đa tiền tệ
 - [ ] GĐ 5 – B2C: giỏ nhiều nhà bán, tách đơn, thanh toán & vận chuyển giả lập, webhook chống trùng, hoàn tiền (T08–T11, T14, T23)
 - [ ] GĐ 6 – B2B: RFQ, gợi ý nhà cung cấp, báo giá nhiều phiên bản, Incoterms, PDF, PI, chat (T12, T13)
 - [ ] GĐ 7 – Education Center: nhiệm vụ 15 tuần, rubric, chấm điểm, mô phỏng, bảng xếp hạng (T16, T17)

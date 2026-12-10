@@ -122,3 +122,18 @@ Bảng này được cập nhật khi mỗi endpoint được triển khai thậ
 | GET          | `/companies/:id/inventory` · `/inventory/transactions`                      | `company.read`                                                                         |
 | POST         | `/companies/:id/inventory/transactions` · `/inventory/reservations`         | `inventory.manage` + header `Idempotency-Key`                                          |
 | DELETE       | `/companies/:id/inventory/reservations/:id`                                 | `inventory.manage`                                                                     |
+
+## Đã triển khai (GĐ 4)
+
+Tất cả yêu cầu đăng nhập (sàn thực hành không công khai). `currency` = tiền tệ hiển thị.
+
+| Method       | Endpoint                                                                                                            | Ghi chú                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| GET          | `/public/home?currency=`                                                                                            | danh mục gốc, nổi bật, theo thị trường, nhà cung cấp |
+| GET          | `/public/products?q&category&market&currency&minPrice&maxPrice&moqMax&certified&inStock&supplier&sort&limit&offset` | tìm kiếm + facet + `didYouMean`                      |
+| GET          | `/public/products/:id?currency=` · `/public/products/:id/similar`                                                   | chỉ sản phẩm `listed`                                |
+| GET          | `/public/suggest?q=`                                                                                                | autocomplete                                         |
+| GET          | `/public/suppliers?q&industry&market`                                                                               | công ty ACTIVE có gian hàng đã xuất bản              |
+| GET          | `/public/exchange-rates`                                                                                            | tỷ giá hiện hành (mặc định: tham khảo mô phỏng)      |
+| PUT          | `/admin/exchange-rates`                                                                                             | `catalog.manage`                                     |
+| GET / DELETE | `/me/search-history`                                                                                                | lịch sử tìm kiếm của chính người dùng                |

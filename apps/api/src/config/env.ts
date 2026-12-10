@@ -10,6 +10,8 @@ export const EnvSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8081),
   APP_MODE: z.enum(['TRAINING', 'LIVE']).default('TRAINING'),
   LIVE_MODE_ENABLED: BoolString,
+  /** Cache for marketplace vocabulary / exchange rates (0 disables – used by tests). */
+  SEARCH_CACHE_TTL_MS: z.coerce.number().int().min(0).default(30_000),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   FIREBASE_PROJECT_ID: z.string().min(1).default('demo-vgtrade'),
   /** Defaults to <project>.appspot.com when unset. */
