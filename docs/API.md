@@ -175,3 +175,23 @@ Tất cả yêu cầu đăng nhập (sàn thực hành không công khai). `curr
 | POST       | `/conversations/:id/messages`                                                                  | người mua hoặc `customers.manage`/`quotations.manage`                       |
 | POST       | `/conversations/:id/messages/:mid/report` · `/block` · `/unblock`                              | các bên                                                                     |
 | GET / POST | `/me/notifications` · `/me/notifications/:id/read`                                             | chủ thông báo / thành viên công ty                                          |
+
+## Đã triển khai (GĐ 7)
+
+| Method                | Endpoint                                                                            | Quyền / ghi chú                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| GET / PUT             | `/classes/:id/simulation`                                                           | `class.read` / `simulation.manage` – vốn, ngân sách QC, vòng, hiển thị xếp hạng |
+| GET                   | `/classes/:id/leaderboard` · `/leaderboard/rounds`                                  | `leaderboard.read`; sinh viên chỉ khi đã công bố, chỉ tiêu chí được công bố     |
+| POST                  | `/classes/:id/leaderboard/close-round`                                              | `simulation.manage`                                                             |
+| GET                   | `/scenario-library` · `/classes/:id/scenarios`                                      | đã đăng nhập / `class.read` (sinh viên: tình huống áp dụng cho công ty mình)    |
+| POST                  | `/classes/:id/scenarios` · `/scenarios/:id/end`                                     | `simulation.manage` của đúng lớp (T16)                                          |
+| GET / POST            | `/classes/:id/assignments` · `/assignments/apply-plan`                              | `class.read` / `assignments.manage`                                             |
+| PATCH / DELETE / POST | `/assignments/:id` · `/publish` · `/unpublish`                                      | `assignments.manage`                                                            |
+| GET                   | `/assignments/:id/my-submission`                                                    | sinh viên của lớp                                                               |
+| POST / DELETE         | `/assignments/:id/my-submission/files[/:index]` · `/my-submission/submit`           | sinh viên; file ≤ 5 MB, kiểm tra magic bytes                                    |
+| GET                   | `/assignments/:id/submissions` · `/submissions/:id` · `/submissions/:id/file?path=` | `grades.read` hoặc chủ bài                                                      |
+| GET / PUT             | `/classes/:id/rubric`                                                               | `class.read` / `grades.manage` (phiên bản)                                      |
+| PUT / GET             | `/submissions/:id/grade`                                                            | `grades.manage` (T17) / chủ bài sau khi công bố                                 |
+| POST                  | `/assignments/:id/publish-grades`                                                   | `grades.publish`                                                                |
+| GET                   | `/classes/:id/my-grades` · `/gradebook` · `/gradebook.csv`                          | sinh viên / `grades.read` / `grades.publish`                                    |
+| GET                   | `/classes/:id/activity?days=`                                                       | `students.read`                                                                 |

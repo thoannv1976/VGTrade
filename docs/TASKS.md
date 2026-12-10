@@ -76,6 +76,24 @@ chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video 
 **Hạn chế đã biết:** tìm kiếm toàn văn chưa có (GĐ 4); biến thể dùng chung kho theo SKU riêng nhưng giá vốn biến thể
 chỉ nhập qua API; chưa có upload ảnh hàng loạt.
 
+## GĐ 7 – Education Center: nhiệm vụ, rubric, chấm điểm, mô phỏng, xếp hạng ✅
+
+- [x] Kế hoạch 15 tuần mẫu (đặc tả mục 32) → tạo nhiệm vụ nháp theo tuần, hạn nộp Chủ nhật 23:59 giờ VN; giảng viên sửa / giao / thu hồi / tạo nhiệm vụ riêng (EDU11)
+- [x] Nộp bài nhóm (mỗi công ty một bài) hoặc cá nhân: nội dung, liên kết, tối đa 5 file minh chứng (PDF, ảnh, DOCX/XLSX/PPTX ≤ 5 MB, kiểm tra magic bytes, lưu `private/` trên Storage, tải qua API có kiểm tra quyền); nộp lại tạo phiên bản mới, lưu lịch sử; đánh dấu nộp muộn
+- [x] Minh chứng tự động khi nộp: gian hàng, kế hoạch, sản phẩm, báo giá, đơn đã thanh toán của công ty + thao tác của sinh viên (đặc tả mục 35)
+- [x] Rubric theo CLO/PLO: mặc định 10 tiêu chí và trọng số của đặc tả; giảng viên sửa, mỗi lần lưu là một phiên bản (EDU17)
+- [x] Chấm điểm (T17): điểm 0–10 theo tiêu chí áp dụng cho nhiệm vụ, tổng 0–100 tính ở server; điểm cá nhân = điểm nhóm × mức đóng góp; lưu kèm bản chụp rubric, phiên bản bài nộp và minh chứng; đổi rubric sau đó không làm thay đổi điểm đã chấm; lịch sử chấm (EDU19)
+- [x] Công bố điểm theo nhiệm vụ; sinh viên chỉ thấy điểm đã công bố và phần đóng góp của mình; bài đã chấm + công bố bị khóa; bảng điểm và xuất CSV cho LMS (UTF-8 BOM, chống công thức Excel) (EDU20)
+- [x] Mô phỏng lớp: vốn ảo, ngân sách quảng cáo (nằm trong vốn), số tuần, số vòng, thị trường, mức cạnh tranh; cấp vốn cho mọi công ty trong lớp (EDU08–10)
+- [x] Tình huống kinh doanh (T16): thư viện 9 tình huống của đặc tả; áp dụng cho cả lớp hoặc một số công ty của đúng lớp đó; thông báo cho công ty; "chi phí vận chuyển tăng" tự động tăng phí vận chuyển khi thanh toán của nhà bán thuộc lớp; giá nguyên liệu tăng ảnh hưởng lợi nhuận trên bảng xếp hạng (EDU14)
+- [x] Bảng xếp hạng đa tiêu chí (doanh thu, lợi nhuận, hiệu quả vốn, marketing, chất lượng phục vụ, tuân thủ, chiến lược, làm việc nhóm) với trọng số cấu hình được; giảng viên chọn công bố và chọn tiêu chí sinh viên được xem; chốt vòng lưu kết quả (EDU16, mục 34)
+- [x] Theo dõi hoạt động sinh viên (EDU13) – kèm ghi chú: số thao tác không phải căn cứ duy nhất để đánh giá
+- [x] Web: tab Nhiệm vụ, Bảng điểm, Rubric, Mô phỏng, Tình huống, Xếp hạng, Hoạt động cho giảng viên; Nhiệm vụ, Điểm của tôi, Tình huống, Xếp hạng, Rubric cho sinh viên; trang nộp bài / chấm bài
+- [x] Test tích hợp: 18 test (T16, T17, phân quyền chéo lớp, minh chứng, công bố, CSV, xếp hạng); test Security Rules cho các collection giáo dục
+
+**Hạn chế đã biết:** AI hỗ trợ đánh giá (EDU18) và khách hàng AI (EDU15) ở GĐ 8; LTI 1.3 / đồng bộ Moodle chưa làm (hiện xuất CSV);
+chưa có đánh giá chéo giữa thành viên (mức đóng góp do giảng viên nhập); ngân sách quảng cáo mới là hạn mức, chi tiêu quảng cáo ở GĐ 9.
+
 ## GĐ 6 – Giao dịch B2B: RFQ, báo giá, Incoterms, chat ✅
 
 - [x] RFQ: loại thông thường / hàng mẫu / OEM / ODM / nhãn riêng; thông số, chất lượng, giá mục tiêu, nước & cảng đến, phương thức vận chuyển, Incoterm mong muốn, chứng nhận, hạn giao; số `RFQ-YYYY-NNNNNN`; hết hạn sau N ngày
@@ -129,7 +147,6 @@ Sàn chưa SEO công khai vì chế độ TRAINING không công khai trên Inter
 
 ## GĐ 3 → GĐ 10
 
-- [ ] GĐ 7 – Education Center: nhiệm vụ 15 tuần, rubric, chấm điểm, mô phỏng, bảng xếp hạng (T16, T17)
 - [ ] GĐ 8 – AI (Gemini): Business Coach, Buyer Simulation, viết/dịch nội dung, quota (T15, T19)
 - [ ] GĐ 9 – Dashboard, voucher/quảng cáo ảo, CRM cơ bản, Platform Admin
 - [ ] GĐ 10 – Cloud Run, Secret Manager, WIF deploy, seed demo, backup, test tải, rollback (T20, T24, T25)

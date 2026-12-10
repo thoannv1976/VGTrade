@@ -640,6 +640,53 @@ try {
     text: 'Sure – we will send them with the revised quotation this week.',
   });
 
+  // 13. phase 7: Education Center – 15-week plan, simulation, a scenario, a graded submission
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  await call(lecturer, 'POST', `/classes/${cls.id}/assignments/apply-plan`, {
+    startDate: monday.toISOString().slice(0, 10),
+  });
+  const plan = await call<{ items: { id: string; week: number }[] }>(
+    lecturer,
+    'GET',
+    `/classes/${cls.id}/assignments`,
+  );
+  for (const w of plan.items.filter((a) => a.week <= 3)) {
+    await call(lecturer, 'POST', `/assignments/${w.id}/publish`);
+  }
+  await call(lecturer, 'PUT', `/classes/${cls.id}/simulation`, {
+    initialCapitalMinor: 1_000_000,
+    adBudgetMinor: 150_000,
+    weeks: 15,
+    rounds: 5,
+    markets: ['US', 'EU', 'JP', 'SG'],
+    competitionLevel: 'MEDIUM',
+    leaderboardVisible: true,
+    publishedCriteria: ['revenue', 'marketing', 'serviceQuality', 'strategy'],
+  });
+  await call(lecturer, 'POST', `/classes/${cls.id}/scenarios`, {
+    templateKey: 'LOGISTICS_COST_UP',
+    title: { en: 'Freight costs increase', vi: 'Chi phí vận chuyển tăng' },
+    description:
+      'Hãng vận chuyển tăng cước 20% trong tuần này. Phí vận chuyển của các công ty trong lớp tự động tăng – hãy xem lại giá bán và điều kiện giao hàng.',
+    effects: { logisticsCostPct: 20 },
+  });
+  const week1 = plan.items.find((a) => a.week === 1)!;
+  const sub = await call<{ submission: { id: string } }>(
+    mtfCeo,
+    'POST',
+    `/assignments/${week1.id}/my-submission/submit`,
+    {
+      text: 'Mekong Tropical Foods – hồ sơ công ty: tầm nhìn, sứ mệnh, sơ đồ tổ chức 5 chức danh (CEO, CMO, CSO, COO, CFO) và phân công nhiệm vụ.',
+      links: ['https://example.com/mekong-tropical-foods/org-chart'],
+    },
+  );
+  await call(lecturer, 'PUT', `/submissions/${sub.submission.id}/grade`, {
+    scores: { strategy: 8.5, teamwork: 9 },
+    feedback: 'Cơ cấu tổ chức rõ ràng. Cần bổ sung mục tiêu thị trường cụ thể cho từng chức danh.',
+  });
+  await call(lecturer, 'POST', `/assignments/${week1.id}/publish-grades`);
+
   const file = resolve(process.cwd(), '../../demo-accounts.local.txt');
   writeFileSync(
     file,
@@ -647,6 +694,7 @@ try {
       `# VGTrade demo accounts – LOCAL EMULATOR ONLY (${new Date().toISOString()})`,
       `# Class ${code} (${cls.id}) – import: ${JSON.stringify(commit.summary)} – teams: ${formed.teamsCreated}`,
       '# Vietnam Global Coffee (student001–005) has submitted its plan and product VGC-DRIP-001 – sign in as the lecturer to approve both.',
+      '# Education demo: 15-week plan (weeks 1–3 published), simulation config, an active freight scenario, Mekong Tropical Foods week 1 graded & published.',
       '# B2B demo: buyer@example.test has an RFQ quoted by Mekong Tropical Foods (student006, CEO) with a pending counter-offer and a chat.',
       '# Other imported students (student004…030) activate via /activate (emails appear in the Auth emulator).',
       ...credentials,

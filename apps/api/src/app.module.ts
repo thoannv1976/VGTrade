@@ -12,6 +12,11 @@ import { ChatService } from './modules/b2b/chat.service.js';
 import { NotificationsService } from './modules/b2b/notifications.service.js';
 import { QuotationsService } from './modules/b2b/quotations.service.js';
 import { RfqsService } from './modules/b2b/rfqs.service.js';
+import { AssignmentsService } from './modules/edu/assignments.service.js';
+import { EduAccess } from './modules/edu/edu-access.js';
+import { EduController } from './modules/edu/edu.controller.js';
+import { GradingService } from './modules/edu/grading.service.js';
+import { SimulationService } from './modules/edu/simulation.service.js';
 import { CartService } from './modules/commerce/cart.service.js';
 import { CartController, OrdersController } from './modules/commerce/commerce.controller.js';
 import { OrdersService } from './modules/commerce/orders.service.js';
@@ -80,6 +85,7 @@ export class AppModule {
         OrdersController,
         B2bController,
         ChatController,
+        EduController,
       ],
       providers: [
         { provide: APP_ENV, useValue: env },
@@ -89,6 +95,10 @@ export class AppModule {
         RfqsService,
         QuotationsService,
         ChatService,
+        EduAccess,
+        SimulationService,
+        AssignmentsService,
+        GradingService,
         TenancyService,
         MembershipsService,
         ImportsService,

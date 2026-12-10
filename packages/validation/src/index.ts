@@ -792,3 +792,122 @@ export const SendMessageSchema = z.object({
     .optional(),
 });
 export const ReportSchema = z.object({ reason: shortText(500).min(3) });
+
+// ---------- phase 7: Education Center ----------
+import { LEADERBOARD_CRITERIA as _LC, SCENARIO_LIBRARY as _SL } from '@vgtrade/types';
+
+const I18nTextSchema = z.object({
+  en: z.string().trim().min(1).max(300),
+  vi: z.string().trim().max(300).optional(),
+});
+
+export const SimulationConfigSchema = z
+  .object({
+    initialCapitalMinor: AmountMinorSchema.max(100_000_000_00),
+    adBudgetMinor: AmountMinorSchema,
+    weeks: z.number().int().min(1).max(30).default(15),
+    rounds: z.number().int().min(1).max(20).default(5),
+    markets: z
+      .array(z.string().regex(/^[A-Z]{2}$/))
+      .max(20)
+      .default([]),
+    competitionLevel: z.enum(['LOW', 'MEDIUM', 'HIGH']).default('MEDIUM'),
+    leaderboardVisible: z.boolean().default(false),
+    publishedCriteria: z.array(z.enum(_LC)).default([..._LC]),
+    weights: z.partialRecord(z.enum(_LC), z.number().int().min(0).max(100)).default({}),
+  })
+  .refine((c) => c.adBudgetMinor <= c.initialCapitalMinor, {
+    message: 'The advertising budget is a limit within the initial capital, not extra funding',
+    path: ['adBudgetMinor'],
+  });
+export type SimulationConfigInput = z.infer<typeof SimulationConfigSchema>;
+
+export const AssignmentSchema = z.object({
+  week: z.number().int().min(1).max(30),
+  title: I18nTextSchema,
+  description: z.string().trim().max(4000).default(''),
+  deliverable: z.string().trim().max(300).default(''),
+  type: z.enum(['TEAM', 'INDIVIDUAL']),
+  dueAt: z.iso.datetime({ offset: true }),
+  criteria: z.array(z.string().min(1).max(40)).max(10).default([]),
+  maxFiles: z.number().int().min(0).max(5).default(3),
+});
+export type AssignmentInput = z.infer<typeof AssignmentSchema>;
+export const ApplyPlanSchema = z.object({ startDate: z.iso.date() });
+
+export const SubmissionSchema = z.object({
+  text: z.string().trim().max(20_000).default(''),
+  links: z
+    .array(z.url({ protocol: /^https?$/ }).max(500))
+    .max(10)
+    .default([]),
+});
+export const SubmissionFileSchema = z.object({
+  fileName: z.string().trim().min(1).max(200),
+  contentBase64: z.string().min(1).max(7_000_000),
+});
+
+export const RubricSchema = z
+  .object({
+    name: z.string().trim().min(2).max(120),
+    criteria: z
+      .array(
+        z.object({
+          key: z.string().regex(/^[A-Za-z][A-Za-z0-9_]{1,39}$/),
+          name: I18nTextSchema,
+          weightBps: z.number().int().min(0).max(10_000),
+          clo: z.array(z.string().trim().min(1).max(20)).max(10).default([]),
+          plo: z.array(z.string().trim().min(1).max(20)).max(10).default([]),
+        }),
+      )
+      .min(1)
+      .max(20),
+  })
+  .refine((r) => r.criteria.reduce((s, c) => s + c.weightBps, 0) === 10_000, {
+    message: 'Criterion weights must add up to 100%',
+    path: ['criteria'],
+  })
+  .refine((r) => new Set(r.criteria.map((c) => c.key)).size === r.criteria.length, {
+    message: 'Criterion keys must be unique',
+    path: ['criteria'],
+  });
+export type RubricInput = z.infer<typeof RubricSchema>;
+
+export const GradeSchema = z.object({
+  scores: z.record(z.string(), z.number().min(0).max(10)),
+  feedback: z.string().trim().max(4000).default(''),
+  members: z
+    .array(
+      z.object({
+        uid: z.string().min(1).max(128),
+        contributionPct: z.number().int().min(0).max(120),
+        comment: z.string().trim().max(1000).optional(),
+      }),
+    )
+    .max(20)
+    .default([]),
+});
+export type GradeInput = z.infer<typeof GradeSchema>;
+
+const _scenarioKeys = _SL.map((s) => s.key) as [string, ...string[]];
+export const ScenarioSchema = z.object({
+  templateKey: z.enum(_scenarioKeys).optional(),
+  title: I18nTextSchema,
+  description: z.string().trim().min(5).max(4000),
+  effects: z.partialRecord(
+    z.enum([
+      'demandPct',
+      'materialCostPct',
+      'fxPct',
+      'logisticsCostPct',
+      'competitorPriceCutPct',
+      'discountRequestPct',
+      'customsDelayDays',
+    ]),
+    z.number().int().min(-90).max(300),
+  ),
+  companyIds: z.array(IdSchema).max(50).default([]),
+  startsAt: z.iso.datetime({ offset: true }).optional(),
+  endsAt: z.iso.datetime({ offset: true }).optional(),
+});
+export type ScenarioInput = z.infer<typeof ScenarioSchema>;

@@ -16,6 +16,7 @@ import { InventoryService } from '../inventory/inventory.service.js';
 import { FxService } from '../marketplace/fx.service.js';
 import { CartService, type PricedLine } from './cart.service.js';
 import { type OrderDoc, PaymentsService, timeline } from './payments.service.js';
+import { SimulationService } from '../edu/simulation.service.js';
 import { shippingQuote } from './shipping.js';
 
 const SHIPMENT_FLOW = ['IN_TRANSIT', 'CUSTOMS_CLEARANCE', 'DELIVERED'] as const;
@@ -40,6 +41,7 @@ export class OrdersService {
     private readonly fx: FxService,
     private readonly authz: AuthorizationService,
     private readonly audit: AuditService,
+    private readonly simulation: SimulationService,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
@@ -82,12 +84,20 @@ export class OrdersService {
     };
     const groups = new Map<string, PricedLine[]>();
     for (const l of lines) groups.set(l.companyId, [...(groups.get(l.companyId) ?? []), l]);
+    // class scenarios (e.g. "freight costs increase") apply only to sellers of that class (T16)
+    const effects = await this.simulation.effectsFor([...groups.keys()]);
     const sellers = [...groups.entries()].map(([companyId, ls]) => {
-      const ship = shippingQuote(
+      const base = shippingQuote(
         method,
         country,
         ls.reduce((s, l) => s + l.weightGrams, 0),
       );
+      const surchargePct = effects.get(companyId)?.logisticsCostPct ?? 0;
+      const ship = {
+        ...base,
+        usdMinor: Math.max(0, Math.round((base.usdMinor * (100 + surchargePct)) / 100)),
+        scenarioSurchargePct: surchargePct,
+      };
       const subtotal = ls.reduce(
         (s, l) => s + conv(l.lineTotalMinor, l.quoteCurrency, currency),
         0,
@@ -507,6 +517,7 @@ export class OrdersService {
       .update({
         status: 'CANCELLED',
         cancelledAt: serverNow(),
+        cancelledBy: buyerAllowed ? 'BUYER' : 'SELLER',
         cancelReason: reason ?? null,
         timeline: timeline('CANCELLED', p.uid, { reason: reason ?? null }),
       });

@@ -12,28 +12,28 @@
 
 ## 2. Collections (giai đoạn đưa vào)
 
-| Nhóm           | Collection                                                                             | GĐ  | Ghi chú                                       |
-| -------------- | -------------------------------------------------------------------------------------- | --- | --------------------------------------------- |
-| Tài khoản      | `users`                                                                                | 1   | id = Firebase uid                             |
-|                | `invitations`, `loginEvents`                                                           | 1   |                                               |
-| Phân quyền     | `memberships`                                                                          | 1   | quyền theo phạm vi                            |
-| Tổ chức        | `universities` (tenant), `faculties`, `semesters`, `courses`, `classes`, `enrollments` | 1   |                                               |
-|                | `importJobs`                                                                           | 1   | import SV Excel/CSV, kết quả từng dòng        |
-| Nhóm & công ty | `teams`, `companies`, `companyPlans`                                                   | 2   | 1 team ↔ 1 company chính                      |
-| Gian hàng      | `stores` (+ `stores/{id}/pages`)                                                       | 2   | `slug` duy nhất                               |
-| Danh mục       | `categories`, `markets`                                                                | 3   | công khai                                     |
-| Sản phẩm       | `products`, `productVariants`, `productCosts`                                          | 3   |                                               |
-| Kho            | `warehouses`, `inventory`, `inventoryTransactions`                                     | 3   |                                               |
-| B2C            | `carts`, `orderGroups`, `orders` (dòng hàng nhúng), `reviews`                          | 5   | giá & tỷ giá chụp lại trong đơn               |
-| Thanh toán     | `payments`, `paymentEvents`, `refunds`, `ledgerEntries`                                | 5   |                                               |
-| Logistics      | `shipments` (sự kiện tracking nhúng)                                                   | 5   | mô phỏng                                      |
-| B2B            | `rfqs`, `rfqMatches`, `quotations`, `quotationVersions`, `tradeDocuments`              | 6   | phiên bản đã gửi bất biến; `contracts` ở GĐ 7 |
-| Hội thoại      | `conversations` (+ `messages`), `reports`                                              | 6   | id = `{buyerUid}-{companyId}`                 |
-| Đào tạo        | `assignments`, `submissions`, `rubrics`, `assessments`, `grades`                       | 7   |                                               |
-| Mô phỏng       | `simulations`, `scenarios`, `simulationEvents`                                         | 7   |                                               |
-| AI             | `aiAgents`, `aiSessions`, `aiUsage`                                                    | 8   |                                               |
-| Marketing/CRM  | `campaigns`, `promotions`, `leads`                                                     | 9   |                                               |
-| Hệ thống       | `auditLogs`, `notifications`, `settings`, `exchangeRates`, `idempotencyKeys`           | 0–1 |                                               |
+| Nhóm           | Collection                                                                                                         | GĐ  | Ghi chú                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ | --- | --------------------------------------------- |
+| Tài khoản      | `users`                                                                                                            | 1   | id = Firebase uid                             |
+|                | `invitations`, `loginEvents`                                                                                       | 1   |                                               |
+| Phân quyền     | `memberships`                                                                                                      | 1   | quyền theo phạm vi                            |
+| Tổ chức        | `universities` (tenant), `faculties`, `semesters`, `courses`, `classes`, `enrollments`                             | 1   |                                               |
+|                | `importJobs`                                                                                                       | 1   | import SV Excel/CSV, kết quả từng dòng        |
+| Nhóm & công ty | `teams`, `companies`, `companyPlans`                                                                               | 2   | 1 team ↔ 1 company chính                      |
+| Gian hàng      | `stores` (+ `stores/{id}/pages`)                                                                                   | 2   | `slug` duy nhất                               |
+| Danh mục       | `categories`, `markets`                                                                                            | 3   | công khai                                     |
+| Sản phẩm       | `products`, `productVariants`, `productCosts`                                                                      | 3   |                                               |
+| Kho            | `warehouses`, `inventory`, `inventoryTransactions`                                                                 | 3   |                                               |
+| B2C            | `carts`, `orderGroups`, `orders` (dòng hàng nhúng), `reviews`                                                      | 5   | giá & tỷ giá chụp lại trong đơn               |
+| Thanh toán     | `payments`, `paymentEvents`, `refunds`, `ledgerEntries`                                                            | 5   |                                               |
+| Logistics      | `shipments` (sự kiện tracking nhúng)                                                                               | 5   | mô phỏng                                      |
+| B2B            | `rfqs`, `rfqMatches`, `quotations`, `quotationVersions`, `tradeDocuments`                                          | 6   | phiên bản đã gửi bất biến; `contracts` ở GĐ 7 |
+| Hội thoại      | `conversations` (+ `messages`), `reports`                                                                          | 6   | id = `{buyerUid}-{companyId}`                 |
+| Đào tạo        | `assignments`, `submissions` (+ `submissionVersions`), `rubrics` (+ `rubricVersions`), `grades` (+ `gradeHistory`) | 7   | điểm lưu bản chụp rubric + minh chứng         |
+| Mô phỏng       | `classSimulations`, `companyFinance`, `scenarios`, `leaderboardSnapshots`                                          | 7   | `simulated: true`                             |
+| AI             | `aiAgents`, `aiSessions`, `aiUsage`                                                                                | 8   |                                               |
+| Marketing/CRM  | `campaigns`, `promotions`, `leads`                                                                                 | 9   |                                               |
+| Hệ thống       | `auditLogs`, `notifications`, `settings`, `exchangeRates`, `idempotencyKeys`                                       | 0–1 |                                               |
 
 ## 3. Mẫu tài liệu chính
 

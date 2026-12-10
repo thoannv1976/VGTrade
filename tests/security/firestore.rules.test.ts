@@ -97,6 +97,23 @@ describe('public catalogue', () => {
     await assertFails(setDoc(doc(alice(), 'anything/x'), { a: 1 }));
   });
 
+  it('Education data (assignments, submissions, grades, rubrics, scenarios) is API-only', async () => {
+    for (const path of [
+      'assignments/a1',
+      'submissions/s1',
+      'submissionVersions/s1-v1',
+      'grades/g1',
+      'rubrics/c1',
+      'scenarios/x1',
+      'classSimulations/c1',
+      'companyFinance/co1',
+      'leaderboardSnapshots/c1-r1',
+    ]) {
+      await assertFails(getDoc(doc(alice(), path)));
+      await assertFails(setDoc(doc(alice(), path), { a: 1 }));
+    }
+  });
+
   it('B2B data (RFQs, quotations, chats, notifications) is API-only', async () => {
     for (const path of [
       'rfqs/r1',

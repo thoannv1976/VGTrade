@@ -459,3 +459,314 @@ export const INCOTERM_GUIDE: Readonly<
     riskPasses: 'Ready for unloading at destination, import duties paid by the seller',
   },
 };
+
+// ---------- Education Center (phase 7) ----------
+export type I18nText = { en: string; vi: string };
+
+/** Spec 32: 15-week project-based plan (template; lecturers may edit every assignment). */
+export const WEEKLY_PLAN: readonly {
+  week: number;
+  title: I18nText;
+  deliverable: I18nText;
+  type: 'TEAM' | 'INDIVIDUAL';
+  criteria: string[];
+}[] = [
+  {
+    week: 1,
+    title: { en: 'Found the company', vi: 'Thành lập công ty' },
+    deliverable: { en: 'Company profile and organisation chart', vi: 'Hồ sơ và cơ cấu tổ chức' },
+    type: 'TEAM',
+    criteria: ['strategy', 'teamwork'],
+  },
+  {
+    week: 2,
+    title: { en: 'Industry research', vi: 'Nghiên cứu ngành hàng' },
+    deliverable: { en: 'Industry report', vi: 'Báo cáo ngành' },
+    type: 'TEAM',
+    criteria: ['marketResearch'],
+  },
+  {
+    week: 3,
+    title: { en: 'Target market selection', vi: 'Lựa chọn thị trường' },
+    deliverable: { en: 'Market analysis', vi: 'Market Analysis' },
+    type: 'TEAM',
+    criteria: ['marketResearch'],
+  },
+  {
+    week: 4,
+    title: { en: 'Business model', vi: 'Xây dựng mô hình kinh doanh' },
+    deliverable: { en: 'Business Model Canvas', vi: 'Business Model Canvas' },
+    type: 'TEAM',
+    criteria: ['strategy'],
+  },
+  {
+    week: 5,
+    title: { en: 'Brand design', vi: 'Thiết kế thương hiệu' },
+    deliverable: { en: 'Brand identity', vi: 'Brand Identity' },
+    type: 'TEAM',
+    criteria: ['storeDesign', 'digitalMarketing'],
+  },
+  {
+    week: 6,
+    title: { en: 'Build the online store', vi: 'Xây dựng gian hàng' },
+    deliverable: { en: 'Online store', vi: 'Online Store' },
+    type: 'TEAM',
+    criteria: ['storeDesign'],
+  },
+  {
+    week: 7,
+    title: { en: 'Product standardisation', vi: 'Chuẩn hóa sản phẩm' },
+    deliverable: { en: 'Product catalogue', vi: 'Product Catalogue' },
+    type: 'TEAM',
+    criteria: ['productManagement'],
+  },
+  {
+    week: 8,
+    title: { en: 'Pricing strategy', vi: 'Xây dựng chiến lược giá' },
+    deliverable: { en: 'Pricing strategy', vi: 'Pricing Strategy' },
+    type: 'TEAM',
+    criteria: ['finance', 'strategy'],
+  },
+  {
+    week: 9,
+    title: { en: 'Marketing launch', vi: 'Triển khai marketing' },
+    deliverable: { en: 'Marketing campaign', vi: 'Marketing Campaign' },
+    type: 'TEAM',
+    criteria: ['digitalMarketing'],
+  },
+  {
+    week: 10,
+    title: { en: 'Customer acquisition', vi: 'Tìm kiếm khách hàng' },
+    deliverable: { en: 'Customer pipeline', vi: 'Customer Pipeline' },
+    type: 'TEAM',
+    criteria: ['salesNegotiation'],
+  },
+  {
+    week: 11,
+    title: { en: 'Quotation and negotiation', vi: 'Báo giá và đàm phán' },
+    deliverable: { en: 'RFQ responses and quotations', vi: 'RFQ, Quotation' },
+    type: 'TEAM',
+    criteria: ['salesNegotiation'],
+  },
+  {
+    week: 12,
+    title: { en: 'Payment and contracts', vi: 'Thanh toán và hợp đồng' },
+    deliverable: { en: 'Trade documents', vi: 'Trade Documents' },
+    type: 'TEAM',
+    criteria: ['logistics', 'compliance'],
+  },
+  {
+    week: 13,
+    title: { en: 'Logistics and export', vi: 'Logistics và xuất khẩu' },
+    deliverable: { en: 'Shipping plan', vi: 'Shipping Plan' },
+    type: 'TEAM',
+    criteria: ['logistics'],
+  },
+  {
+    week: 14,
+    title: { en: 'Performance analysis', vi: 'Phân tích hiệu quả' },
+    deliverable: { en: 'Financial dashboard', vi: 'Financial Dashboard' },
+    type: 'TEAM',
+    criteria: ['finance'],
+  },
+  {
+    week: 15,
+    title: { en: 'Final report and defence', vi: 'Tổng kết và bảo vệ dự án' },
+    deliverable: { en: 'Business report', vi: 'Business Report' },
+    type: 'INDIVIDUAL',
+    criteria: ['teamwork', 'compliance'],
+  },
+];
+
+/** Spec 35: competency criteria with suggested weights (basis points, total 10 000). */
+export const DEFAULT_RUBRIC: readonly {
+  key: string;
+  name: I18nText;
+  weightBps: number;
+  clo: string[];
+  plo: string[];
+}[] = [
+  {
+    key: 'marketResearch',
+    name: { en: 'International market research', vi: 'Nghiên cứu thị trường quốc tế' },
+    weightBps: 1000,
+    clo: ['CLO1'],
+    plo: ['PLO2'],
+  },
+  {
+    key: 'strategy',
+    name: { en: 'Business model and strategy', vi: 'Mô hình và chiến lược kinh doanh' },
+    weightBps: 1000,
+    clo: ['CLO2'],
+    plo: ['PLO3'],
+  },
+  {
+    key: 'storeDesign',
+    name: { en: 'Store design', vi: 'Thiết kế gian hàng' },
+    weightBps: 1000,
+    clo: ['CLO3'],
+    plo: ['PLO4'],
+  },
+  {
+    key: 'productManagement',
+    name: { en: 'Product management', vi: 'Quản lý sản phẩm' },
+    weightBps: 1000,
+    clo: ['CLO3'],
+    plo: ['PLO4'],
+  },
+  {
+    key: 'digitalMarketing',
+    name: { en: 'Digital marketing', vi: 'Marketing số' },
+    weightBps: 1500,
+    clo: ['CLO4'],
+    plo: ['PLO4'],
+  },
+  {
+    key: 'salesNegotiation',
+    name: { en: 'Sales and negotiation', vi: 'Bán hàng và đàm phán' },
+    weightBps: 1000,
+    clo: ['CLO5'],
+    plo: ['PLO5'],
+  },
+  {
+    key: 'logistics',
+    name: { en: 'Logistics and export operations', vi: 'Logistics và nghiệp vụ xuất khẩu' },
+    weightBps: 1000,
+    clo: ['CLO5'],
+    plo: ['PLO5'],
+  },
+  {
+    key: 'finance',
+    name: { en: 'Financial performance', vi: 'Hiệu quả tài chính' },
+    weightBps: 1000,
+    clo: ['CLO6'],
+    plo: ['PLO6'],
+  },
+  {
+    key: 'compliance',
+    name: { en: 'Compliance and business ethics', vi: 'Tuân thủ và đạo đức kinh doanh' },
+    weightBps: 500,
+    clo: ['CLO7'],
+    plo: ['PLO7'],
+  },
+  {
+    key: 'teamwork',
+    name: { en: 'Individual contribution and teamwork', vi: 'Đóng góp cá nhân, làm việc nhóm' },
+    weightBps: 1000,
+    clo: ['CLO8'],
+    plo: ['PLO8'],
+  },
+];
+
+/** Spec 33.1: scenario library. Effects are percentages; only logisticsCostPct changes prices automatically. */
+export const SCENARIO_LIBRARY: readonly {
+  key: string;
+  title: I18nText;
+  description: I18nText;
+  effects: Record<string, number>;
+}[] = [
+  {
+    key: 'DEMAND_SURGE',
+    title: { en: 'Demand surge', vi: 'Nhu cầu thị trường tăng đột biến' },
+    description: {
+      en: 'Importers in the target market report a sudden jump in demand. Review stock, MOQ and lead times.',
+      vi: 'Nhà nhập khẩu tại thị trường mục tiêu báo nhu cầu tăng mạnh. Rà soát tồn kho, MOQ và thời gian giao.',
+    },
+    effects: { demandPct: 40 },
+  },
+  {
+    key: 'MATERIAL_COST_UP',
+    title: { en: 'Raw material prices rise', vi: 'Giá nguyên liệu tăng' },
+    description: {
+      en: 'Input costs rise. Recalculate cost prices and decide whether to adjust selling prices.',
+      vi: 'Chi phí đầu vào tăng. Tính lại giá vốn và quyết định có điều chỉnh giá bán hay không.',
+    },
+    effects: { materialCostPct: 15 },
+  },
+  {
+    key: 'FX_SWING',
+    title: { en: 'Exchange-rate swing', vi: 'Tỷ giá biến động' },
+    description: {
+      en: 'The USD/VND rate moves sharply. Review pricing currency and payment terms.',
+      vi: 'Tỷ giá USD/VND biến động mạnh. Xem lại đồng tiền báo giá và điều khoản thanh toán.',
+    },
+    effects: { fxPct: 5 },
+  },
+  {
+    key: 'LOGISTICS_COST_UP',
+    title: { en: 'Freight costs increase', vi: 'Chi phí vận chuyển tăng' },
+    description: {
+      en: 'Carriers raise rates. Shipping quotes for your class increase automatically.',
+      vi: 'Hãng vận chuyển tăng cước. Phí vận chuyển của các công ty trong lớp tự động tăng.',
+    },
+    effects: { logisticsCostPct: 25 },
+  },
+  {
+    key: 'COMPETITOR_PRICE_CUT',
+    title: { en: 'Competitor cuts prices', vi: 'Đối thủ giảm giá' },
+    description: {
+      en: 'A competitor lowers prices by 10%. Decide how to respond without destroying margins.',
+      vi: 'Đối thủ giảm giá 10%. Quyết định cách phản ứng mà không phá vỡ biên lợi nhuận.',
+    },
+    effects: { competitorPriceCutPct: 10 },
+  },
+  {
+    key: 'DISCOUNT_REQUEST',
+    title: { en: 'Customer asks for a discount', vi: 'Khách hàng yêu cầu chiết khấu' },
+    description: {
+      en: 'A key buyer requests an 8% discount for repeat orders.',
+      vi: 'Khách hàng lớn yêu cầu chiết khấu 8% cho đơn hàng lặp lại.',
+    },
+    effects: { discountRequestPct: 8 },
+  },
+  {
+    key: 'QUALITY_COMPLAINT',
+    title: { en: 'Quality complaint', vi: 'Khách hàng khiếu nại chất lượng' },
+    description: {
+      en: 'A buyer reports damaged goods. Prepare a response, root-cause analysis and corrective action.',
+      vi: 'Khách hàng báo hàng hư hỏng. Chuẩn bị phản hồi, phân tích nguyên nhân và hành động khắc phục.',
+    },
+    effects: {},
+  },
+  {
+    key: 'CUSTOMS_DELAY',
+    title: { en: 'Customs clearance delay', vi: 'Hàng bị chậm thông quan' },
+    description: {
+      en: 'A shipment is held at customs. Communicate with the buyer and review documents.',
+      vi: 'Lô hàng bị giữ tại hải quan. Trao đổi với khách hàng và rà soát chứng từ.',
+    },
+    effects: { customsDelayDays: 7 },
+  },
+  {
+    key: 'REGULATION_CHANGE',
+    title: { en: 'Import regulation change', vi: 'Thay đổi quy định nhập khẩu' },
+    description: {
+      en: 'The destination market introduces new labelling rules. Update product information and documents.',
+      vi: 'Thị trường nhập khẩu áp dụng quy định nhãn mới. Cập nhật thông tin sản phẩm và chứng từ.',
+    },
+    effects: {},
+  },
+];
+
+/** Spec 34: leaderboard is not revenue-only. Default weights in percent (total 100). */
+export const LEADERBOARD_CRITERIA = [
+  'revenue',
+  'profit',
+  'capitalEfficiency',
+  'marketing',
+  'serviceQuality',
+  'compliance',
+  'strategy',
+  'teamwork',
+] as const;
+export type LeaderboardCriterion = (typeof LEADERBOARD_CRITERIA)[number];
+export const DEFAULT_LEADERBOARD_WEIGHTS: Readonly<Record<LeaderboardCriterion, number>> = {
+  revenue: 20,
+  profit: 15,
+  capitalEfficiency: 10,
+  marketing: 15,
+  serviceQuality: 15,
+  compliance: 10,
+  strategy: 10,
+  teamwork: 5,
+};

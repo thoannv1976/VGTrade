@@ -1,6 +1,6 @@
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -21,6 +21,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/auth-context';
 import { isPlatformStaff } from '@/lib/roles';
 import { useApi } from '@/lib/use-api';
+import { AssignmentsPanel } from './edu/assignments';
+import {
+  ActivityPanel,
+  GradebookPanel,
+  LeaderboardPanel,
+  MyGradesPanel,
+  RubricPanel,
+  ScenariosPanel,
+  SimulationPanel,
+} from './edu/class-panels';
 import { ImportWizard } from './import-wizard';
 import { ProductReviewPanel } from './product-review-panel';
 import { MyTeamPanel, TeamsPanel } from './teams-panel';
@@ -55,7 +65,9 @@ export function ClassView() {
   const tt = useTranslations('teams');
   const tp = useTranslations('products');
   const tc = useTranslations('common');
+  const te = useTranslations('educ');
   const { me, memberships } = useAuth();
+  const tab = useSearchParams().get('tab');
   const cls = useApi<ClassInfo>(`/classes/${classId}`);
 
   // UI hint only: who may manage this class. The API decides.
@@ -88,11 +100,18 @@ export function ClassView() {
         <span>{t('teamSize', { min: c.settings.teamSizeMin, max: c.settings.teamSizeMax })}</span>
       </div>
       {canManage ? (
-        <Tabs defaultValue="members">
-          <TabsList>
+        <Tabs defaultValue={tab ?? 'members'}>
+          <TabsList className="h-auto flex-wrap">
             <TabsTrigger value="members">{t('members')}</TabsTrigger>
             <TabsTrigger value="teams">{tt('tab')}</TabsTrigger>
             <TabsTrigger value="review">{tp('reviewTab')}</TabsTrigger>
+            <TabsTrigger value="assignments">{te('assignments')}</TabsTrigger>
+            <TabsTrigger value="gradebook">{te('gradebook')}</TabsTrigger>
+            <TabsTrigger value="rubric">{te('rubric')}</TabsTrigger>
+            <TabsTrigger value="simulation">{te('simulation')}</TabsTrigger>
+            <TabsTrigger value="scenarios">{te('scenarios')}</TabsTrigger>
+            <TabsTrigger value="leaderboard">{te('leaderboard')}</TabsTrigger>
+            <TabsTrigger value="activity">{te('activity')}</TabsTrigger>
             <TabsTrigger value="import">{t('import')}</TabsTrigger>
             <TabsTrigger value="add">{t('addMember')}</TabsTrigger>
           </TabsList>
@@ -104,6 +123,27 @@ export function ClassView() {
           </TabsContent>
           <TabsContent value="review">
             <ProductReviewPanel classId={classId} />
+          </TabsContent>
+          <TabsContent value="assignments">
+            <AssignmentsPanel classId={classId} />
+          </TabsContent>
+          <TabsContent value="gradebook">
+            <GradebookPanel classId={classId} />
+          </TabsContent>
+          <TabsContent value="rubric">
+            <RubricPanel classId={classId} />
+          </TabsContent>
+          <TabsContent value="simulation">
+            <SimulationPanel classId={classId} />
+          </TabsContent>
+          <TabsContent value="scenarios">
+            <ScenariosPanel classId={classId} canManage />
+          </TabsContent>
+          <TabsContent value="leaderboard">
+            <LeaderboardPanel classId={classId} canManage />
+          </TabsContent>
+          <TabsContent value="activity">
+            <ActivityPanel classId={classId} />
           </TabsContent>
           <TabsContent value="import">
             <ImportWizard classInfo={c} onImported={cls.reload} />
@@ -121,7 +161,34 @@ export function ClassView() {
           <div className="text-sm text-muted-foreground">
             <RoleBadges roles={[...new Set(mine.flatMap((m) => m.roles))]} />
           </div>
-          <MyTeamPanel cls={c} />
+          <Tabs defaultValue={tab ?? 'team'}>
+            <TabsList className="h-auto flex-wrap">
+              <TabsTrigger value="team">{tt('tab')}</TabsTrigger>
+              <TabsTrigger value="assignments">{te('assignments')}</TabsTrigger>
+              <TabsTrigger value="grades">{te('myGrades')}</TabsTrigger>
+              <TabsTrigger value="scenarios">{te('scenarios')}</TabsTrigger>
+              <TabsTrigger value="leaderboard">{te('leaderboard')}</TabsTrigger>
+              <TabsTrigger value="rubric">{te('rubric')}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="team">
+              <MyTeamPanel cls={c} />
+            </TabsContent>
+            <TabsContent value="assignments">
+              <AssignmentsPanel classId={classId} />
+            </TabsContent>
+            <TabsContent value="grades">
+              <MyGradesPanel classId={classId} />
+            </TabsContent>
+            <TabsContent value="scenarios">
+              <ScenariosPanel classId={classId} canManage={false} />
+            </TabsContent>
+            <TabsContent value="leaderboard">
+              <LeaderboardPanel classId={classId} canManage={false} />
+            </TabsContent>
+            <TabsContent value="rubric">
+              <RubricPanel classId={classId} />
+            </TabsContent>
+          </Tabs>
         </div>
       )}
     </PageShell>
