@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+dist
+.next
+coverage
+.turbo
+node_modules
+apps/web/AGENTS.md
+apps/web/next-env.d.ts

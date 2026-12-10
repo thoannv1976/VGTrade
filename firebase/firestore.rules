@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// VGTrade Firestore Security Rules
+// --------------------------------
+// Deny by default (SEC06). The web client uses Firestore only for a few public/self reads;
+// every write goes through the VGTrade API (Admin SDK), which performs scoped RBAC checks.
+// Internal data (memberships, companies' internal records, productCosts, payments, KYB, grades…)
+// is never readable from the client.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Own profile only, read-only. Status/roles are changed by the API.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Public reference data.
+    match /categories/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /markets/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /exchangeRates/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Published catalogue – training marketplace is not public on the Internet by default,
+    // so a signed-in user is required.
+    match /products/{id} {
+      allow get, list: if signedIn() && resource.data.status == 'PUBLISHED';
+      allow write: if false;
+    }
+    match /stores/{id} {
+      allow get, list: if signedIn() && resource.data.status == 'PUBLISHED';
+      allow write: if false;
+    }
+
+    // Everything else: denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

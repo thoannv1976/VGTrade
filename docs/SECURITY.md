@@ -1,0 +1,44 @@
+# SECURITY – Yêu cầu và biện pháp bảo mật
+
+## 1. Nguyên tắc
+
+1. **Deny by default** ở cả 3 lớp: Firestore Rules, Storage Rules, API (`@vgtrade/permissions` trả `false` khi không có quyền rõ ràng).
+2. **Backend là nơi quyết định.** Firebase Admin SDK không bị Security Rules giới hạn → mọi service phải gọi kiểm tra quyền trước khi đọc/ghi.
+3. **Không tin client** với `tenantId`, `companyId`, `classId`, giá, tổng tiền, vai trò. Backend lấy phạm vi từ tài nguyên đã lưu và membership.
+4. **Tách TRAINING/LIVE** ở cấp project GCP, cấu hình, và trường `mode` trong dữ liệu.
+5. **Không có bí mật trong repo** (repo PUBLIC). Dùng Secret Manager; `.env` cục bộ bị `.gitignore`.
+
+## 2. Ánh xạ yêu cầu SEC01–SEC20
+
+| Mã    | Yêu cầu                       | Biện pháp                                                                 | GĐ  |
+| ----- | ----------------------------- | ------------------------------------------------------------------------- | --- |
+| SEC01 | Xác thực ID token tại backend | `FirebaseAuthGuard` + `verifyIdToken(token, checkRevoked=true)`           | 0   |
+| SEC02 | Quyền theo tài nguyên         | `can(principal, permission, resourceScope)`                               | 0–1 |
+| SEC03 | Cô lập công ty                | Membership COMPANY chỉ phủ đúng `companyId`; test T04, T22                | 1–2 |
+| SEC04 | Cô lập trường                 | Membership UNIVERSITY chỉ phủ đúng `tenantId`; test T05                   | 1   |
+| SEC05 | Tách Training/Live            | `mode` trên membership và tài nguyên phải khớp; `LIVE_MODE_ENABLED=false` | 0   |
+| SEC06 | Firestore Rules deny-default  | `firebase/firestore.rules` + test                                         | 0   |
+| SEC07 | Storage Rules                 | `firebase/storage.rules` + test                                           | 0   |
+| SEC08 | MFA vai trò nhạy cảm          | Firebase Auth MFA (V2)                                                    | V2  |
+| SEC09 | Rate limiting                 | `@nestjs/throttler`                                                       | 1   |
+| SEC10 | Kiểm tra file tải lên         | Giới hạn MIME/kích thước ở Rules + API                                    | 2–3 |
+| SEC11 | Secret Manager                | Cloud Run mount secret                                                    | 10  |
+| SEC12 | HTTPS, mã hóa                 | Cloud Run HTTPS mặc định; Firestore mã hóa at-rest                        | 10  |
+| SEC13 | Audit log                     | `auditLogs` cho thao tác quan trọng (quyền, trạng thái, tài chính)        | 1   |
+| SEC14 | Chống webhook trùng           | `paymentEvents/{providerEventId}` tạo bằng transaction                    | 5   |
+| SEC15 | Backup/restore                | Firestore scheduled export + quy trình restore                            | 10  |
+| SEC16 | Thu hồi quyền khi khóa        | `revokeRefreshTokens` + kiểm tra `status` user mỗi request                | 1   |
+| SEC17 | Test IDOR                     | Bộ test API đổi `companyId`/id tài nguyên                                 | 1–3 |
+| SEC18 | Bảo vệ hồ sơ KYB              | Collection/bucket riêng, chỉ PLATFORM_ADMIN                               | V2  |
+| SEC19 | Kiểm soát AI                  | AI chỉ nhận dữ liệu đã lọc theo quyền của người gọi                       | 8   |
+| SEC20 | Cảnh báo bất thường           | Log-based alerts                                                          | 10  |
+
+## 3. Dữ liệu cá nhân
+
+- Chỉ thu thập trường cần thiết. Không gửi PII/hồ sơ pháp nhân sang AI API.
+- Tài khoản demo: mật khẩu sinh ngẫu nhiên, không ghi trong mã nguồn hay tài liệu công khai.
+
+## 4. Quy trình
+
+- Mỗi PR chạy: lint, typecheck, unit test, test Security Rules.
+- Trước mỗi bản phát hành lớn: chạy bộ test bảo mật (T03–T05, T18, T19, T22, T23).

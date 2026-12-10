@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// VGTrade Cloud Storage Security Rules (SEC07)
+// Public assets (product images, store banners) live under /public and are uploaded by the API
+// after validation (SEC10). Everything else – trade documents, KYB files, submissions – is private.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

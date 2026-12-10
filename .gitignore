@@ -1,0 +1,44 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+.next/
+out/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# env & secrets — NEVER commit
+.env
+.env.*
+!.env.example
+*.pem
+*service-account*.json
+*-sa.json
+secrets/
+demo-accounts*.txt
+demo-accounts*.json
+
+# firebase
+.firebase/
+.emulator-data/
+firebase-debug*.log
+firestore-debug.log
+storage-debug.log
+ui-debug.log
+database-debug.log
+pubsub-debug.log
+
+# misc
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
+playwright-report/
+test-results/
+
+# local tooling
+.claude/

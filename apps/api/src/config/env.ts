@@ -1,0 +1,41 @@
+import { z } from 'zod';
+
+const BoolString = z
+  .enum(['true', 'false', '1', '0', ''])
+  .optional()
+  .transform((v) => v === 'true' || v === '1');
+
+export const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(8081),
+  APP_MODE: z.enum(['TRAINING', 'LIVE']).default('TRAINING'),
+  LIVE_MODE_ENABLED: BoolString,
+  FIREBASE_PROJECT_ID: z.string().min(1).default('demo-vgtrade'),
+  CORS_ORIGINS: z
+    .string()
+    .default('http://localhost:3000')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+});
+
+export type AppEnv = z.infer<typeof EnvSchema>;
+
+/**
+ * Parse and validate process env. Refuses to start in LIVE mode unless it has been explicitly
+ * enabled (spec: live business functionality is disabled by default – SEC05).
+ */
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
+  const env = EnvSchema.parse(source);
+  if (env.APP_MODE === 'LIVE' && !env.LIVE_MODE_ENABLED) {
+    throw new Error(
+      'APP_MODE=LIVE requires LIVE_MODE_ENABLED=true. Live commerce is disabled until legal, payment and operational approvals are complete.',
+    );
+  }
+  return env;
+}
+
+export const APP_ENV = Symbol('APP_ENV');

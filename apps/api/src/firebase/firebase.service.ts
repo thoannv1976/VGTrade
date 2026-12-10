@@ -1,0 +1,28 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { type App, getApps, initializeApp } from 'firebase-admin/app';
+import { type Auth, getAuth } from 'firebase-admin/auth';
+import { type Firestore, getFirestore } from 'firebase-admin/firestore';
+import { APP_ENV, type AppEnv } from '../config/env.js';
+
+/**
+ * Firebase Admin SDK wrapper. Uses Application Default Credentials on Cloud Run and the
+ * emulators locally (FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST).
+ *
+ * NOTE: the Admin SDK bypasses Security Rules – every caller must authorize first.
+ */
+@Injectable()
+export class FirebaseService {
+  readonly app: App;
+
+  constructor(@Inject(APP_ENV) env: AppEnv) {
+    this.app = getApps()[0] ?? initializeApp({ projectId: env.FIREBASE_PROJECT_ID });
+  }
+
+  get auth(): Auth {
+    return getAuth(this.app);
+  }
+
+  get firestore(): Firestore {
+    return getFirestore(this.app);
+  }
+}
