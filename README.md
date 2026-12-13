@@ -3,7 +3,7 @@
 **Vietnamese Products – Global Markets.** A multi-tenant cross-border marketplace (B2B wholesale, RFQ,
 B2C retail) combined with an education platform where every student team runs one export company.
 
-> Status: **Phase 9 – role-based dashboards, vouchers, sponsored products, CRM and platform administration done.** Training mode only; live commerce is disabled.
+> Status: **MVP (phases 0–10) deployed as a training environment:** <https://vgtrade-web-799313675725.asia-southeast1.run.app>. Live commerce is disabled.
 > Everything shown in the training environment (companies, products, prices, orders) is simulated.
 
 ## Stack
@@ -31,7 +31,7 @@ pnpm install
 pnpm build
 pnpm test          # unit + API e2e
 pnpm test:rules    # Firestore/Storage rules on the emulator
-pnpm emulators     # Auth, Firestore, Storage emulators + UI on :4000
+pnpm emulators     # Auth, Firestore, Storage emulators + UI on :4001
 pnpm --filter @vgtrade/api dev   # http://localhost:8081/api/v1/health
 pnpm --filter @vgtrade/web dev   # http://localhost:3000
 ```
@@ -45,6 +45,7 @@ pnpm --filter @vgtrade/web dev   # http://localhost:3000
 - [API](docs/API.md)
 - [Security](docs/SECURITY.md)
 - [Deployment](docs/DEPLOYMENT.md)
+- [User guides (Vietnamese)](docs/guides/README.md)
 - [Tasks & progress](docs/TASKS.md)
 
 ## Security

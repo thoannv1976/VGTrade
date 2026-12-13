@@ -232,3 +232,11 @@ Lỗi mới: `429 AI_QUOTA_EXCEEDED`, `502 AI_UNAVAILABLE`.
 | GET                | `/classes/:id/reports`                                      | `class.manage`                                         |
 | POST               | `/reports/:id/resolve`                                      | kiểm duyệt viên hoặc giảng viên của lớp                |
 | POST               | `/public/products/:id/report`                               | đã đăng nhập, mỗi người một báo cáo mở                 |
+
+## Đã triển khai (GĐ 10)
+
+| Method | Đường dẫn                    | Quyền                                               |
+| ------ | ---------------------------- | --------------------------------------------------- |
+| POST   | `/internal/jobs/maintenance` | Chỉ Cloud Scheduler (token OIDC của `vgtrade-jobs`) |
+
+Giới hạn mặc định 300 request/phút cho mỗi người dùng. Swagger tắt ở production trừ khi đặt `ENABLE_API_DOCS`.

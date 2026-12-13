@@ -58,6 +58,8 @@ interface AuthState {
   sendReset: (email: string) => Promise<void>;
   resendVerification: () => Promise<void>;
   refresh: (forceToken?: boolean) => Promise<Me | null>;
+  /** First page after signing in: the Education Center for school people, else the marketplace. */
+  landingPage: () => Promise<string>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -160,6 +162,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (u && forceToken) await u.reload();
         return load(firebaseAuth().currentUser, forceToken);
       },
+      landingPage: () =>
+        call<{ memberships: MembershipView[] }>('/me/memberships').then(
+          (r) => (r.memberships.some((m) => m.scopeType !== 'PLATFORM') ? '/edu' : '/'),
+          () => '/',
+        ),
     }),
     [user, me, memberships, loading, call, load, afterSignIn],
   );

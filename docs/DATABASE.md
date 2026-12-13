@@ -178,5 +178,6 @@ Membership công ty: id `company-{companyId}-{uid}`, `roles = ['STUDENT', 'COMPA
 
 ## 4. Index
 
-Khai báo trong `firebase/firestore.indexes.json`, bổ sung theo từng giai đoạn cùng truy vấn tương ứng.
+Khai báo trong `firebase/firestore.indexes.json`, bổ sung cùng truy vấn tương ứng; `index-guard.ts` làm test tích hợp thất bại khi thiếu index.
+`adEvents` tự xóa theo TTL (`expireAt`).
 Mọi truy vấn danh sách phải có `limit` + phân trang bằng cursor.

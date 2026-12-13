@@ -26,7 +26,7 @@ chưa thêm Firebase vào project `vgtrade` trên cloud (chờ xác nhận regio
 - [x] Trường, khoa, học kỳ, môn, lớp học phần – API + màn hình quản trị trường
 - [x] Membership theo phạm vi: cấp (mời bằng email) / thu hồi, chống leo thang đặc quyền, `GET /me/memberships`
 - [x] Vai trò sàn qua custom claims (`PUT /admin/users/:uid/platform-roles`, chỉ SUPER_ADMIN cấp SUPER_ADMIN)
-- [~] Tạo SUPER_ADMIN đầu tiên: có trong `seed:dev` (emulator); script cho project cloud làm ở GĐ 10
+- [~] Tạo SUPER_ADMIN đầu tiên: có trong `seed:dev` (emulator); project cloud dùng `grant-super-admin` (DEPLOYMENT mục 5), chờ người quản trị đăng ký
 - [x] Import sinh viên .csv/.xlsx: tiêu đề Anh/Việt, xem trước, lỗi từng dòng, trùng trong file, trùng mã SV/email với dữ liệu có sẵn, kiểm tra mã lớp, commit lại có kiểm tra lại, không ghi đè tài khoản có sẵn
 - [~] Lời mời: hệ thống KHÔNG tự gửi email; sinh viên vào `/activate` nhập email → Firebase gửi link đặt mật khẩu (Firebase gửi email này khi chạy trên cloud)
 - [x] Audit log theo trường (`GET /admin/audit-logs`), lịch sử đăng nhập (`/me/login-events`) (SEC13)
@@ -76,6 +76,21 @@ chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video 
 **Hạn chế đã biết:** tìm kiếm toàn văn chưa có (GĐ 4); biến thể dùng chung kho theo SKU riêng nhưng giá vốn biến thể
 chỉ nhập qua API; chưa có upload ảnh hàng loạt.
 
+## GĐ 10 – Triển khai, kiểm thử, hướng dẫn
+
+- [x] Hạ tầng `asia-southeast1`: Firestore, Auth, Storage, Cloud Run, Artifact Registry, Secret Manager, tài khoản dịch vụ quyền tối thiểu, cảnh báo ngân sách và lỗi
+- [x] CI build container; deploy tự động không dùng khóa (Workload Identity Federation), kiểm tra phiên bản mới trước khi chuyển lưu lượng
+- [x] Tác vụ mỗi giờ: hủy đơn chưa trả, đóng RFQ hết hạn, nhắc lịch chăm sóc
+- [x] Dữ liệu demo trên cloud: 3 trường, 10 lớp, 10 giảng viên, 300 sinh viên, 60 công ty (20 công ty mẫu mục 60), 40 sản phẩm, đơn hàng, RFQ, báo giá – tất cả là mô phỏng
+- [x] T24: 500 người đồng thời, p95 đọc 359 ms, tìm kiếm 380 ms, không lỗi (DEPLOYMENT mục 9)
+- [x] T25: quay lui trên hệ thống thật trong 10 giây, không mất yêu cầu nào (DEPLOYMENT mục 6)
+- [~] T20: đã bật PITR và sao lưu hằng ngày; diễn tập khôi phục đang chạy (DEPLOYMENT mục 7)
+- [x] Test tích hợp báo lỗi khi truy vấn thiếu composite index (emulator không kiểm tra điều này)
+- [x] Hướng dẫn sử dụng cho quản trị, giảng viên, sinh viên, người mua (`docs/guides/`)
+
+**Hạn chế đã biết:** đăng nhập Google chờ bật provider trong Firebase console; AI đang ở chế độ mô phỏng (chưa có khóa Gemini);
+sao lưu chưa gồm tài khoản đăng nhập và file Storage; test tải chỉ gồm thao tác đọc; chưa đo LCP và chưa kiểm tra WCAG đầy đủ.
+
 ## GĐ 9 – Dashboard, marketing, CRM, quản trị sàn ✅
 
 - [x] Seller Dashboard (mục 17): doanh thu và đơn 30 ngày so với 30 ngày trước, 6 tháng (giờ VN), theo thị trường, sản phẩm bán chạy, RFQ; giá vốn và lợi nhuận gộp chỉ trả về cho người có `finance.read`; kho, marketing, CRM theo quyền tương ứng
@@ -86,7 +101,7 @@ chỉ nhập qua API; chưa có upload ảnh hàng loạt.
 - [x] Quản trị sàn (mục 40–41): tổng quan (GMV mô phỏng tách GMV thật), hàng đợi báo cáo tin nhắn/sản phẩm cho kiểm duyệt viên và giảng viên của lớp, gỡ tin nhắn (giữ bản gốc làm bằng chứng), chặn hội thoại, đình chỉ sản phẩm, đình chỉ/khôi phục công ty (ẩn và trả lại đúng sản phẩm), nhật ký
 - [x] Test: 18 test tích hợp (gồm hai người tranh lượt voucher cuối) + 7 unit test; test Security Rules cho dữ liệu mới
 
-**Hạn chế đã biết:** nhắc lịch chăm sóc chỉ hiển thị "quá hạn", chưa gửi tự động (cần Cloud Scheduler – GĐ 10);
+**Hạn chế đã biết:** nhắc lịch chăm sóc chỉ hiển thị "quá hạn", đã gửi tự động từ GĐ 10;
 doanh thu quy gán quảng cáo không trừ hoàn tiền về sau; Flash Sale, bundle, email marketing, affiliate, KYB,
 đối soát và CMS (các mục còn lại của 28 và 40) chưa làm.
 
@@ -138,7 +153,7 @@ chưa có đánh giá chéo giữa thành viên (mức đóng góp do giảng vi
 - [x] Test tích hợp: 16 test (T12, T13, phân quyền, so sánh, PDF, chấp nhận, hàng mẫu, chat); test Security Rules cho các collection B2B
 
 **Hạn chế đã biết:** chat dùng polling 10 giây (dữ liệu chat chỉ đi qua API, chưa realtime); chưa đính kèm file trong chat
-(dự kiến dùng Storage ở GĐ 7 cùng chứng từ); RFQ hết hạn được đánh dấu khi đọc (Cloud Scheduler ở GĐ 10);
+(dự kiến dùng Storage ở GĐ 7 cùng chứng từ); RFQ hết hạn được đóng mỗi giờ từ GĐ 10;
 hợp đồng / L/C chưa mô phỏng (GĐ 7).
 
 ## GĐ 5 – Bán lẻ B2C, thanh toán & vận chuyển giả lập ✅
@@ -154,7 +169,7 @@ hợp đồng / L/C chưa mô phỏng (GĐ 7).
 - [x] Web: giỏ hàng (biểu tượng trên header), checkout, cổng thanh toán giả lập, Đơn của tôi, chi tiết đơn (người mua & người bán), tab Đơn hàng trong Seller Center, nút Thêm vào giỏ / Mua ngay
 - [x] Test tích hợp: 16 test (T08, T09, T10, T11, T14, T23, vòng đời đơn, đánh giá, hủy, thanh toán thất bại)
 
-**Hạn chế đã biết:** đơn chưa thanh toán không tự hết hạn (cần Cloud Scheduler ở GĐ 10; hiện người mua tự hủy);
+**Hạn chế đã biết:** đơn chưa thanh toán tự hủy sau 24 giờ (từ GĐ 10);
 thuế/phí nhập khẩu chưa mô phỏng; chưa có ví tiền ảo cho người mua (cổng giả lập thay thế); PayPal sandbox cần tài khoản developer.
 
 ## GĐ 4 – Sàn giao dịch ✅
@@ -171,10 +186,6 @@ thuế/phí nhập khẩu chưa mô phỏng; chưa có ví tiền ảo cho ngư�
 **Hạn chế đã biết:** tìm kiếm MVP quét tối đa 500 ứng viên/truy vấn rồi xếp hạng trong bộ nhớ – đủ cho quy mô lớp học;
 cần search engine riêng (Typesense/Algolia) khi vượt ~10.000 sản phẩm. Chưa có tìm bằng hình ảnh/ngữ nghĩa (V2).
 Sàn chưa SEO công khai vì chế độ TRAINING không công khai trên Internet.
-
-## GĐ 3 → GĐ 10
-
-- [ ] GĐ 10 – Cloud Run, Secret Manager, WIF deploy, seed demo, backup, test tải, rollback (T20, T24, T25)
 
 ## Ánh xạ kiểm thử nghiệm thu (T01–T25)
 
@@ -203,5 +214,5 @@ Sàn chưa SEO công khai vì chế độ TRAINING không công khai trên Inter
 | T21 | Import file lỗi không làm hỏng dữ liệu                | 1   | [x]                           |
 | T22 | Đổi companyId/scope trên request bị từ chối           | 1–2 | [x]                           |
 | T23 | Training gọi API thanh toán thật bị chặn              | 0–5 | [x]                           |
-| T24 | Kiểm thử tải 500 người đồng thời                      | 10  | [ ]                           |
-| T25 | Deploy có khả năng rollback                           | 10  | [ ]                           |
+| T24 | Kiểm thử tải 500 người đồng thời                      | 10  | [x] thao tác đọc              |
+| T25 | Deploy có khả năng rollback                           | 10  | [x]                           |

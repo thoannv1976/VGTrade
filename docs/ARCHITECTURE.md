@@ -68,4 +68,4 @@ Biến `APP_MODE=TRAINING|LIVE`, `LIVE_MODE_ENABLED=false`. API từ chối kh�
 - **ADR-02:** Mọi ghi dữ liệu qua API (Admin SDK); client SDK chỉ đọc dữ liệu công khai → Rules đơn giản, an toàn.
 - **ADR-03:** Tìm kiếm MVP bằng API + Firestore (keywords array, filter); search engine riêng ở V2.
 - **ADR-04:** Packages build bằng tsup (CJS + ESM) để dùng chung cho NestJS (CJS) và Next.js (ESM).
-- **ADR-05:** Region `asia-southeast1` (đề xuất, cần xác nhận trước khi tạo Firestore).
+- **ADR-05:** Region `asia-southeast1` (đã xác nhận và tạo Firestore tháng 12/2026).

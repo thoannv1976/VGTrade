@@ -111,7 +111,7 @@ await Promise.all(Array.from({ length: Number(USERS) }, (_, n) => visitor(n)));
 const q = (ms, f) => Math.round(ms[Math.min(ms.length - 1, Math.floor(ms.length * f))]);
 const row = (name, ms, bad) => {
   ms.sort((a, b) => a - b);
-  console.log(
+  console.warn(
     `${name.padEnd(14)} n=${String(ms.length).padStart(6)}  p50=${q(ms, 0.5)}  p95=${q(ms, 0.95)}  p99=${q(ms, 0.99)} ms  failed=${JSON.stringify(bad)}`,
   );
 };
@@ -130,7 +130,7 @@ reads.sort((a, b) => a - b);
 const readP95 = q(reads, 0.95);
 const searchP95 = q(results.get('search').ms, 0.95);
 const pass = rate < 1 && readP95 <= Number(LIMIT_MS) && searchP95 <= Number(SEARCH_LIMIT_MS);
-console.log(
+console.warn(
   `${USERS} users, ${Math.round(all.length / ((Date.now() - started) / 1000))} requests/s, ${rate.toFixed(2)} % failed, p95 reads ${readP95} ms, p95 search ${searchP95} ms → ${pass ? 'PASS' : 'FAIL'}`,
 );
 process.exit(pass ? 0 : 1);

@@ -19,7 +19,7 @@ packages/validation   Zod schema dùng chung client/server
 packages/shared-utils Tiền tệ (minor units), slug, id
 firebase/       firestore.rules, storage.rules, indexes, seed
 tests/security  Test Security Rules trên Firebase Emulator
-docs/           PRD, ARCHITECTURE, DATABASE, RBAC, API, SECURITY, DEPLOYMENT, TASKS
+docs/           PRD, ARCHITECTURE, DATABASE, RBAC, API, SECURITY, DEPLOYMENT, TASKS, guides/
 ```
 
 ## Lệnh

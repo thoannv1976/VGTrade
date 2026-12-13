@@ -10,15 +10,15 @@ import { AuthCard } from './auth-card';
 
 export function VerifyView() {
   const t = useTranslations('auth');
-  const { user, me, loading, resendVerification, refresh } = useAuth();
+  const { user, me, loading, resendVerification, refresh, landingPage } = useAuth();
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (loading) return;
     if (!user) router.replace('/login');
-    else if (me?.status === 'ACTIVE') router.replace('/edu');
-  }, [loading, user, me, router]);
+    else if (me?.status === 'ACTIVE') void landingPage().then((to) => router.replace(to));
+  }, [loading, user, me, router, landingPage]);
 
   return (
     <AuthCard title={t('verifyTitle')} description={t('verifyHelp', { email: user?.email ?? '' })}>

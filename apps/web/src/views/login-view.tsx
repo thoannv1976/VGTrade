@@ -10,14 +10,15 @@ import { Input } from '@/components/ui/input';
 import { authErrorKey, useAuth } from '@/lib/auth-context';
 import { AuthCard, Field } from './auth-card';
 
-function safeNext(next: string | null): string {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/edu';
+/** Only paths of this site – never another host (`//host`, `/\\host`). */
+function safeNext(next: string | null): string | null {
+  return next && /^\/(?![/\\])/.test(next) ? next : null;
 }
 
 export function LoginView() {
   const t = useTranslations('auth');
   const tc = useTranslations('common');
-  const { signIn, signInWithGoogle } = useAuth();
+  const { signIn, signInWithGoogle, landingPage } = useAuth();
   const router = useRouter();
   const next = safeNext(useSearchParams().get('next'));
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +29,7 @@ export function LoginView() {
     setError(null);
     try {
       await fn();
-      router.push(next);
+      router.push(next ?? (await landingPage()));
     } catch (err) {
       const key = authErrorKey(err);
       setError(key ? t(key) : tc('error'));

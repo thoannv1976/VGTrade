@@ -1,6 +1,7 @@
 'use client';
 
 import { Factory, FileText, Globe2, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ApiErrorAlert } from '@/components/api-error';
@@ -88,6 +89,8 @@ export function Storefront() {
   const primary = store.theme.primaryColor;
   const accent = store.theme.accentColor;
   const sections = store.sections.filter((s) => s.enabled);
+  // a store document carries the id of its company
+  const contact = new URLSearchParams({ companyId: store.id, company: company.name });
 
   const fallbackBody: Record<string, string> = {
     about: str('introduction'),
@@ -237,12 +240,21 @@ export function Storefront() {
             style={{ backgroundColor: primary }}
           >
             <h2 className="text-2xl font-bold">{title}</h2>
-            <p className="mt-2 text-white/80">{t('rfqSoon')}</p>
-            <div className="mt-4 flex gap-2">
-              <Button disabled style={{ backgroundColor: accent }}>
+            <p className="mt-2 text-white/80">{body || t('rfqHelp')}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                nativeButton={false}
+                style={{ backgroundColor: accent }}
+                render={<Link href={`/buyer/rfqs/new?${contact}`} />}
+              >
                 <FileText className="size-4" /> {t('requestQuote')}
               </Button>
-              <Button disabled variant="outline" className="bg-transparent text-white">
+              <Button
+                variant="outline"
+                nativeButton={false}
+                className="bg-transparent text-white"
+                render={<Link href={`/buyer/messages/new?${contact}`} />}
+              >
                 <Mail className="size-4" /> {t('contactSupplier')}
               </Button>
             </div>
