@@ -71,7 +71,7 @@ export class RfqsService {
     if (!snap.exists) throw NotFound('RFQ');
     const r = withId(snap.id, snap.data() as RfqDoc);
     if (r.status === 'OPEN' && r.expiresAt < new Date().toISOString()) {
-      await snap.ref.update({ status: 'EXPIRED' });
+      await this.expire(id);
       r.status = 'EXPIRED';
     }
     return r;
@@ -152,6 +152,18 @@ export class RfqsService {
   /** Run after the buyer cancelled an RFQ. */
   onClosed(hook: (rfqId: string, reason: string) => Promise<void>) {
     this.closedHooks.push(hook);
+  }
+  /** OPEN and past its date → EXPIRED (also by the maintenance job). True when it changed. */
+  async expire(id: string): Promise<boolean> {
+    const ref = this.db.collection('rfqs').doc(id);
+    const changed = await this.db.runTransaction(async (tx) => {
+      const r = (await tx.get(ref)).data() as RfqDoc | undefined;
+      if (r?.status !== 'OPEN' || r.expiresAt >= new Date().toISOString()) return false;
+      tx.update(ref, { status: 'EXPIRED' });
+      return true;
+    });
+    if (changed) await this.run(this.closedHooks, id, 'EXPIRED');
+    return changed;
   }
   private async run<T>(hooks: ((id: string, arg: T) => Promise<void>)[], id: string, arg: T) {
     for (const hook of hooks)

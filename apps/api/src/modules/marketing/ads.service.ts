@@ -288,6 +288,7 @@ export class AdsService implements OnModuleInit {
         viewerUid: p.uid,
         bidMinor: x.campaign.bidMinor,
         servedAt: new Date(now).toISOString(),
+        expireAt: new Date(now + 3 * DAY), // Firestore TTL policy removes old tokens
       });
       batch.update(this.db.collection('adCampaigns').doc(x.campaign.id), {
         impressions: FieldValue.increment(1),

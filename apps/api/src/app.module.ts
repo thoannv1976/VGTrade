@@ -6,6 +6,8 @@ import { APP_ENV, type AppEnv } from './config/env.js';
 import { FirebaseModule } from './firebase/firebase.module.js';
 import { AdminController } from './modules/admin/admin.controller.js';
 import { AdminService } from './modules/admin/admin.service.js';
+import { JobsController } from './modules/jobs/jobs.controller.js';
+import { MaintenanceService } from './modules/jobs/maintenance.service.js';
 import { PlatformController } from './modules/admin/platform.controller.js';
 import { PlatformService } from './modules/admin/platform.service.js';
 import { DashboardService } from './modules/analytics/dashboard.service.js';
@@ -102,6 +104,7 @@ export class AppModule {
         MarketingController,
         CrmController,
         PlatformController,
+        JobsController,
       ],
       providers: [
         { provide: APP_ENV, useValue: env },
@@ -123,6 +126,7 @@ export class AppModule {
         CrmService,
         DashboardService,
         PlatformService,
+        MaintenanceService,
         TenancyService,
         MembershipsService,
         ImportsService,

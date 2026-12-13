@@ -51,3 +51,33 @@ jobs:
       - run: pnpm build
       - run: pnpm test:rules
       - run: pnpm test:int
+
+  containers:
+    name: Container images (build & smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build API image
+        run: docker build -f infrastructure/docker/api.Dockerfile -t vgtrade-api .
+      - name: Build web image
+        run: >
+          docker build -f infrastructure/docker/web.Dockerfile -t vgtrade-web
+          --build-arg NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1
+          --build-arg NEXT_PUBLIC_FIREBASE_PROJECT_ID=smoke-test
+          --build-arg NEXT_PUBLIC_FIREBASE_API_KEY=smoke-test .
+      - name: Smoke test
+        run: |
+          docker run -d --name api -p 8080:8080 -e FIREBASE_PROJECT_ID=smoke-test \
+            -e PAYMENT_SIMULATOR_SECRET=$(openssl rand -hex 24) vgtrade-api
+          docker run -d --name web -p 3000:8080 vgtrade-web
+          trap 'docker logs api; docker logs web' ERR
+          curl -sS --retry 20 --retry-delay 1 --retry-all-errors -f localhost:8080/api/v1/health
+          curl -sS --retry 20 --retry-delay 1 --retry-all-errors -f -o /dev/null -D - localhost:3000/ | grep -i x-frame-options
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/v1/me)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/docs)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/v1/internal/jobs/maintenance)" = 403
+          # secrets or demo accounts must never be inside an image
+          ! docker run --rm --entrypoint sh vgtrade-api -c 'find / -name "demo-accounts*" -o -name ".env*" -not -path "/proc/*" 2>/dev/null | grep .'
+          # the production guard refuses the development secret
+          ! docker run --rm -e FIREBASE_PROJECT_ID=smoke-test vgtrade-api

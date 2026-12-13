@@ -23,6 +23,13 @@ export const EnvSchema = z.object({
   GEMINI_MODEL: z.string().min(3).default('gemini-2.5-flash'),
   /** AI requests per company per calendar month (a class may set its own limit). */
   AI_MONTHLY_QUOTA: z.coerce.number().int().min(0).default(100),
+  /** Unpaid retail checkouts older than this are cancelled by the maintenance job. */
+  UNPAID_CHECKOUT_HOURS: z.coerce.number().int().min(1).default(24),
+  /** Service account and audience of Cloud Scheduler; the job endpoint is closed without them. */
+  JOBS_INVOKER_EMAIL: z.string().optional(),
+  JOBS_AUDIENCE: z.string().optional(),
+  /** Swagger UI: on for development, off in production unless enabled. */
+  ENABLE_API_DOCS: BoolString,
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   FIREBASE_PROJECT_ID: z.string().min(1).default('demo-vgtrade'),
   /** Defaults to <project>.appspot.com when unset. */

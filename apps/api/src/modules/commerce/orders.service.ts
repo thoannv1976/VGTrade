@@ -335,28 +335,47 @@ export class OrdersService {
 
   /** Buyer abandons an unpaid checkout: every order of it is cancelled and stock released. */
   async cancelCheckout(p: AuthenticatedPrincipal, groupId: string) {
-    const g = await this.group(p, groupId);
-    if (g.payment.status !== 'PENDING')
+    await this.group(p, groupId); // buyer only
+    if (!(await this.cancelUnpaid(groupId, p.uid, 'CANCELLED_BY_BUYER')))
       throw Conflict('Only unpaid checkouts can be cancelled this way');
-    await this.db
-      .collection('payments')
-      .doc(g.payment.id)
-      .update({ status: 'CANCELLED', cancelledAt: serverNow() });
-    for (const o of g.orders) {
-      await this.db
-        .collection('orders')
-        .doc(o.id)
-        .update({
+    return this.group(p, groupId);
+  }
+
+  /** Maintenance job: a retail checkout nobody paid. B2B orders wait for their bank transfer. */
+  async expireCheckout(groupId: string): Promise<boolean> {
+    const g = await this.db.collection('orderGroups').doc(groupId).get();
+    const ids = (g.get('orderIds') as string[] | undefined) ?? [];
+    if (!ids.length) return false;
+    const first = await this.db.collection('orders').doc(ids[0]!).get();
+    if (first.get('type') !== 'B2C') return false;
+    return this.cancelUnpaid(groupId, 'system', 'PAYMENT_EXPIRED');
+  }
+
+  /** Atomic with the payment webhook: either the payment goes through or the cancellation does. */
+  private async cancelUnpaid(groupId: string, actorUid: string, event: string) {
+    const groupRef = this.db.collection('orderGroups').doc(groupId);
+    const reservations = await this.db.runTransaction(async (tx) => {
+      const g = await tx.get(groupRef);
+      const payRef = this.db.collection('payments').doc(g.get('paymentId') as string);
+      const refs = (g.get('orderIds') as string[]).map((id) =>
+        this.db.collection('orders').doc(id),
+      );
+      const [pay, ...orders] = await Promise.all([tx.get(payRef), ...refs.map((r) => tx.get(r))]);
+      if (pay!.get('status') !== 'PENDING') return null;
+      tx.update(payRef, { status: 'CANCELLED', cancelledAt: serverNow() });
+      for (const o of orders)
+        tx.update(o.ref, {
           status: 'CANCELLED',
           cancelledAt: serverNow(),
-          timeline: timeline('CANCELLED_BY_BUYER', p.uid),
+          timeline: timeline(event, actorUid),
         });
-      for (const r of (o.reservationIds as string[]) ?? [])
-        await this.inventory.releaseHold(r, p.uid);
-    }
-    await this.db.collection('orderGroups').doc(groupId).update({ status: 'CANCELLED' });
+      tx.update(groupRef, { status: 'CANCELLED' });
+      return orders.flatMap((o) => (o.get('reservationIds') as string[] | undefined) ?? []);
+    });
+    if (!reservations) return false;
+    for (const r of reservations) await this.inventory.releaseHold(r, actorUid);
     await this.vouchers.release(groupId);
-    return this.group(p, groupId);
+    return true;
   }
 
   // ------------------------------------------------------------------ read
