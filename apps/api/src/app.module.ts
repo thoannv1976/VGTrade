@@ -1,6 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
 import { APP_ENV, type AppEnv } from './config/env.js';
 import { FirebaseModule } from './firebase/firebase.module.js';
@@ -72,7 +71,7 @@ export class AppModule {
       module: AppModule,
       global: true,
       imports: [
-        // SEC09: per-IP rate limit; stricter limits on expensive routes via @Throttle.
+        // SEC09: rate limit per user (per IP when signed out, see UserThrottlerGuard); stricter limits on expensive routes via @Throttle.
         ThrottlerModule.forRoot({
           throttlers: [{ name: 'default', ttl: 60_000, limit: env.RATE_LIMIT_PER_MINUTE }],
         }),
@@ -108,7 +107,6 @@ export class AppModule {
       ],
       providers: [
         { provide: APP_ENV, useValue: env },
-        { provide: APP_GUARD, useClass: ThrottlerGuard },
         UsersService,
         NotificationsService,
         RfqsService,

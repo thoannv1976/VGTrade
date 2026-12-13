@@ -180,7 +180,8 @@ export function authErrorKey(err: unknown): string | null {
   ) {
     return 'invalidCredentials';
   }
-  if (code === 'auth/weak-password') return 'weakPassword';
+  if (['auth/weak-password', 'auth/password-does-not-meet-requirements'].includes(code ?? ''))
+    return 'weakPassword';
   if (code === 'auth/email-already-in-use') return 'emailInUse';
   if (code === 'auth/user-disabled') return 'suspended';
   return null;

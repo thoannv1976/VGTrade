@@ -72,7 +72,7 @@
     "stillUnverified": "Email của bạn chưa được xác thực.",
     "suspended": "Tài khoản đang bị khóa. Hãy liên hệ giảng viên hoặc quản trị trường.",
     "invalidCredentials": "Email hoặc mật khẩu không đúng.",
-    "weakPassword": "Mật khẩu cần tối thiểu 8 ký tự.",
+    "weakPassword": "Mật khẩu cần tối thiểu 8 ký tự, có chữ thường và chữ số.",
     "emailInUse": "Email này đã có tài khoản."
   },
   "account": {

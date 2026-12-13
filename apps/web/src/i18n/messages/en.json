@@ -72,7 +72,7 @@
     "stillUnverified": "Your email is not verified yet.",
     "suspended": "This account is suspended. Contact your lecturer or university administrator.",
     "invalidCredentials": "Email or password is incorrect.",
-    "weakPassword": "Password must be at least 8 characters.",
+    "weakPassword": "Use at least 8 characters with a lower-case letter and a digit.",
     "emailInUse": "An account with this email already exists."
   },
   "account": {

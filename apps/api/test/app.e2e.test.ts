@@ -112,6 +112,29 @@ describe('API foundation (e2e)', () => {
   });
 });
 
+describe('rate limit (SEC09)', () => {
+  it('is per verified user, so people behind one campus address do not block each other', async () => {
+    const env = loadEnv({ FIREBASE_PROJECT_ID: 'demo-vgtrade', RATE_LIMIT_PER_MINUTE: '3' });
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule.register(env)] })
+      .overrideProvider(TOKEN_VERIFIER)
+      .useValue(fakeVerifier)
+      .overrideProvider(PRINCIPAL_LOADER)
+      .useValue(fakeLoader)
+      .compile();
+    const limited = configureApp(moduleRef.createNestApplication(), env);
+    await limited.init();
+    const me = (token: string) =>
+      request(limited.getHttpServer()).get('/api/v1/me').set('Authorization', `Bearer ${token}`);
+    for (let i = 0; i < 3; i++) await me('token-active').expect(200);
+    await me('token-active').expect(429);
+    await me('token-pending').expect(200); // same address, other person
+    for (let i = 0; i < 3; i++)
+      await request(limited.getHttpServer()).get('/api/v1/health').expect(200);
+    await request(limited.getHttpServer()).get('/api/v1/health').expect(429);
+    await limited.close();
+  });
+});
+
 describe('environment guard (SEC05)', () => {
   it('refuses LIVE mode unless explicitly enabled', () => {
     expect(() => loadEnv({ APP_MODE: 'LIVE' })).toThrow(/LIVE_MODE_ENABLED/);

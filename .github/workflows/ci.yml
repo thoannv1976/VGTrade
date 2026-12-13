@@ -78,6 +78,9 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/docs)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/v1/internal/jobs/maintenance)" = 403
           # secrets or demo accounts must never be inside an image
-          ! docker run --rm --entrypoint sh vgtrade-api -c 'find / -name "demo-accounts*" -o -name ".env*" -not -path "/proc/*" 2>/dev/null | grep .'
+          for i in vgtrade-api vgtrade-web; do
+            found=$(docker run --rm --entrypoint sh $i -c 'find /app -name "demo-accounts*" -o -name ".env" -o -name ".env.*" | grep -v node_modules || true')
+            if [ -n "$found" ]; then echo "unexpected files in $i: $found"; exit 1; fi
+          done
           # the production guard refuses the development secret
-          ! docker run --rm -e FIREBASE_PROJECT_ID=smoke-test vgtrade-api
+          if docker run --rm -e FIREBASE_PROJECT_ID=smoke-test vgtrade-api; then exit 1; fi

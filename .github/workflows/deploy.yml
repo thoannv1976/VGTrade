@@ -1,0 +1,88 @@
+name: Deploy (training)
+
+# Runs after CI has passed on main, or by hand. Keyless: GitHub proves its identity to Google with
+# Workload Identity Federation (this repository, branch main only) – there is no stored key.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-training
+  cancel-in-progress: false
+
+env:
+  PROJECT: vgtrade
+  REGION: asia-southeast1
+  REGISTRY: asia-southeast1-docker.pkg.dev/vgtrade/vgtrade
+  API_URL: https://vgtrade-api-799313675725.asia-southeast1.run.app
+  WEB_URL: https://vgtrade-web-799313675725.asia-southeast1.run.app
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  deploy:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: training
+      url: ${{ env.WEB_URL }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/799313675725/locations/global/workloadIdentityPools/github/providers/vgtrade-repo
+          service_account: github-deployer@vgtrade.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Build and push images
+        run: |
+          gcloud auth configure-docker asia-southeast1-docker.pkg.dev --quiet
+          docker build -f infrastructure/docker/api.Dockerfile -t $REGISTRY/api:$SHA .
+          docker build -f infrastructure/docker/web.Dockerfile -t $REGISTRY/web:$SHA \
+            --build-arg NEXT_PUBLIC_API_BASE_URL=$API_URL/api/v1 \
+            --build-arg NEXT_PUBLIC_APP_MODE=TRAINING \
+            --build-arg NEXT_PUBLIC_FIREBASE_PROJECT_ID=$PROJECT \
+            --build-arg NEXT_PUBLIC_FIREBASE_API_KEY="${{ vars.FIREBASE_WEB_API_KEY }}" \
+            --build-arg NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=$PROJECT.firebaseapp.com \
+            --build-arg NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=$PROJECT.firebasestorage.app \
+            --build-arg NEXT_PUBLIC_FIREBASE_APP_ID="${{ vars.FIREBASE_WEB_APP_ID }}" .
+          docker push -q $REGISTRY/api:$SHA
+          docker push -q $REGISTRY/web:$SHA
+      - name: Deploy new revisions without traffic
+        run: |
+          COMMON="--project $PROJECT --region $REGION --quiet"
+          # the very first deployment of a service cannot use --no-traffic
+          flags() { gcloud run services describe $1 --project $PROJECT --region $REGION >/dev/null 2>&1 && echo "--no-traffic"; true; }
+          gcloud run deploy vgtrade-api $COMMON $(flags vgtrade-api) --tag candidate \
+            --image $REGISTRY/api:$SHA \
+            --service-account vgtrade-api@$PROJECT.iam.gserviceaccount.com \
+            --cpu 1 --memory 1Gi --concurrency 80 --min-instances 0 --max-instances 5 --timeout 60 \
+            --cpu-boost --set-secrets PAYMENT_SIMULATOR_SECRET=payment-simulator-secret:latest \
+            --set-env-vars "APP_MODE=TRAINING,LIVE_MODE_ENABLED=false,AI_PROVIDER=simulated,FIREBASE_PROJECT_ID=$PROJECT,FIREBASE_STORAGE_BUCKET=$PROJECT.firebasestorage.app,CORS_ORIGINS=$WEB_URL,JOBS_INVOKER_EMAIL=vgtrade-jobs@$PROJECT.iam.gserviceaccount.com,JOBS_AUDIENCE=$API_URL"
+          gcloud run deploy vgtrade-web $COMMON $(flags vgtrade-web) --tag candidate \
+            --image $REGISTRY/web:$SHA \
+            --service-account vgtrade-web@$PROJECT.iam.gserviceaccount.com \
+            --cpu 1 --memory 512Mi --concurrency 100 --min-instances 0 --max-instances 5 --timeout 60 \
+            --cpu-boost
+      - name: Check the candidates
+        run: |
+          C=https://candidate---
+          curl -sSf --retry 10 --retry-delay 3 --retry-all-errors ${API_URL/https:\/\//$C}/api/v1/health | tee /dev/stderr | grep -q '"mode":"TRAINING"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' ${API_URL/https:\/\//$C}/api/v1/me)" = 401
+          curl -sSf --retry 10 --retry-delay 3 --retry-all-errors -o /dev/null ${WEB_URL/https:\/\//$C}/login
+      - name: Send traffic to the new revisions
+        run: |
+          for s in vgtrade-api vgtrade-web; do
+            gcloud run services update-traffic $s --project $PROJECT --region $REGION --to-tags candidate=100 --quiet
+          done
+          curl -sSf $API_URL/api/v1/health && curl -sSf -o /dev/null $WEB_URL/login
