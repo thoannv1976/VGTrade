@@ -24,13 +24,15 @@ export function RegisterView() {
         className="space-y-4"
         onSubmit={async (e) => {
           e.preventDefault();
-          const f = new FormData(e.currentTarget);
+          const form = e.currentTarget;
+          const f = new FormData(form);
           const password = String(f.get('password'));
           if (password.length < 8) return setError(t('weakPassword'));
           setBusy(true);
           setError(null);
           try {
             await signUp(String(f.get('email')), password, String(f.get('fullName')));
+            form.reset(); // the page stays alive in memory after leaving it
             router.push('/verify-email');
           } catch (err) {
             const key = authErrorKey(err);

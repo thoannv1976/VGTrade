@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale } from '@/i18n/locale-provider';
+import { localTime } from '@/lib/dates';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { fmt, fromInput, toInput } from '@/lib/money';
@@ -39,6 +40,7 @@ import {
   RfqStatus,
   selectClass,
   VersionCard,
+  useUnitName,
 } from './common';
 
 type InboxRfq = Rfq & {
@@ -53,6 +55,7 @@ function RfqTable({
   rows: (Rfq & Partial<Pick<InboxRfq, 'match' | 'quotation'>>)[];
   companyId: string;
 }) {
+  const unitName = useUnitName();
   const t = useTranslations('b2b');
   if (!rows.length) return <p className="text-sm text-muted-foreground">{t('noRfqs')}</p>;
   return (
@@ -82,7 +85,7 @@ function RfqTable({
               </TableCell>
               <TableCell>{r.productName}</TableCell>
               <TableCell>
-                {r.quantity} {r.unit}
+                {r.quantity} {unitName(r.unit)}
               </TableCell>
               <TableCell>{r.buyerDisplay}</TableCell>
               <TableCell className="space-x-1">
@@ -267,8 +270,7 @@ function QuotationWorkspace({
           <CardContent className="space-y-1">
             {q.negotiation.map((n, i) => (
               <p key={i} className="rounded bg-amber-50 p-2 text-xs">
-                <b>{n.by === 'BUYER' ? t('buyer') : t('you')}</b> ·{' '}
-                {n.at.slice(0, 16).replace('T', ' ')} – {n.message}
+                <b>{n.by === 'BUYER' ? t('buyer') : t('you')}</b> · {localTime(n.at)} – {n.message}
                 {n.targetUnitPriceMinor !== undefined &&
                   ` (${t('targetUnitPrice')}: ${fmt(n.targetUnitPriceMinor, q.latest?.currency ?? 'USD', locale)})`}
               </p>

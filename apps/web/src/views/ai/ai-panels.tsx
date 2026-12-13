@@ -283,7 +283,9 @@ export function AiBuyersPanel({ classId }: { classId: string }) {
   const { call } = useAuth();
   const templates = useApi<Template[]>('/ai-buyer-templates');
   const buyers = useApi<Buyer[]>(`/classes/${classId}/ai-buyers`);
-  const teams = useApi<{ companyId: string; name: string }[]>(`/classes/${classId}/teams`);
+  const teams = useApi<{ companyId: string; name: string; companyName: string | null }[]>(
+    `/classes/${classId}/teams`,
+  );
   const [draft, setDraft] = useState<Omit<Buyer, 'id'> | null>(null);
   const [launch, setLaunch] = useState<Record<string, { companyId: string; quantity: string }>>({});
   const [error, setError] = useState<unknown>();
@@ -460,7 +462,7 @@ export function AiBuyersPanel({ classId }: { classId: string }) {
                   <option value="">—</option>
                   {teams.data?.map((x) => (
                     <option key={x.companyId} value={x.companyId}>
-                      {x.name}
+                      {x.companyName ? `${x.name} – ${x.companyName}` : x.name}
                     </option>
                   ))}
                 </select>

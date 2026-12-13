@@ -68,7 +68,7 @@ export class GradingService {
     const snap = await this.db.collection('rubrics').doc(classId).get();
     if (snap.exists) return snap.data() as Rubric;
     return {
-      name: 'VGTrade competency rubric (spec 35)',
+      name: 'VGTrade competency rubric',
       version: 0,
       criteria: DEFAULT_RUBRIC.map((c) => ({ ...c, clo: [...c.clo], plo: [...c.plo] })),
     };

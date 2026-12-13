@@ -484,7 +484,8 @@ export function OrderDetail() {
               <ol className="space-y-1 text-xs">
                 {o.timeline.map((e, i) => (
                   <li key={i}>
-                    <span className="font-medium">{e.event}</span> · {date(e.at)}
+                    <span className="font-medium">{t(`events.${e.event}` as 'events.PAID')}</span> ·{' '}
+                    {date(e.at)}
                   </li>
                 ))}
               </ol>

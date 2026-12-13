@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale } from '@/i18n/locale-provider';
+import { localTime } from '@/lib/dates';
 import { useAuth } from '@/lib/auth-context';
 import { useCurrency } from '@/lib/currency';
 import { fmt, fromInput } from '@/lib/money';
@@ -32,6 +33,7 @@ import {
   RfqFacts,
   RfqStatus,
   VersionCard,
+  useUnitName,
 } from './common';
 
 interface Compared {
@@ -54,6 +56,7 @@ interface Compared {
 }
 
 export function BuyerRfqList() {
+  const unitName = useUnitName();
   const t = useTranslations('b2b');
   const format = useFormatter();
   const rfqs = useApi<Rfq[]>('/me/rfqs');
@@ -91,7 +94,7 @@ export function BuyerRfqList() {
                   </TableCell>
                   <TableCell>{r.productName}</TableCell>
                   <TableCell>
-                    {r.quantity} {r.unit}
+                    {r.quantity} {unitName(r.unit)}
                   </TableCell>
                   <TableCell>{r.destinationCountry}</TableCell>
                   <TableCell className="text-xs">
@@ -338,8 +341,8 @@ function BuyerQuotationPanel({
             <h3 className="text-sm font-semibold">{t('negotiation')}</h3>
             {q.negotiation.map((n, i) => (
               <p key={i} className="rounded bg-slate-50 p-2 text-xs">
-                <b>{n.by === 'BUYER' ? t('you') : q.companyName}</b> ·{' '}
-                {n.at.slice(0, 16).replace('T', ' ')} – {n.message}
+                <b>{n.by === 'BUYER' ? t('you') : q.companyName}</b> · {localTime(n.at)} –{' '}
+                {n.message}
                 {n.targetUnitPriceMinor !== undefined &&
                   ` (${t('targetUnitPrice')}: ${fmt(n.targetUnitPriceMinor, v.currency, locale)})`}
               </p>

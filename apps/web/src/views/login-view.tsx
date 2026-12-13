@@ -24,11 +24,12 @@ export function LoginView() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function run(fn: () => Promise<void>) {
+  async function run(fn: () => Promise<void>, form?: HTMLFormElement) {
     setBusy(true);
     setError(null);
     try {
       await fn();
+      form?.reset(); // Next.js keeps visited pages alive: do not keep the password in them
       router.push(next ?? (await landingPage()));
     } catch (err) {
       const key = authErrorKey(err);
@@ -45,7 +46,10 @@ export function LoginView() {
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
-          void run(() => signIn(String(f.get('email')), String(f.get('password'))));
+          void run(
+            () => signIn(String(f.get('email')), String(f.get('password'))),
+            e.currentTarget,
+          );
         }}
       >
         <Field id="email" label={tc('email')}>

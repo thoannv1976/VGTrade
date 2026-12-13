@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { localTime } from '@/lib/dates';
 import { useAuth } from '@/lib/auth-context';
 import { useApi } from '@/lib/use-api';
 
@@ -190,7 +191,7 @@ export function ConversationView() {
                         </p>
                       )}
                       <p className="mt-1 flex items-center gap-2 text-[10px] opacity-70">
-                        {m.at.slice(0, 16).replace('T', ' ')}
+                        {localTime(m.at)}
                         {!m.mine && (
                           <button
                             type="button"

@@ -83,7 +83,7 @@ export function PayView() {
                         : 'destructive'
                   }
                 >
-                  {p.status}
+                  {t(`statuses.${p.status}` as 'statuses.PAID')}
                 </Badge>
               </div>
               <p className="font-mono text-xs text-muted-foreground">{p.providerPaymentId}</p>
@@ -98,7 +98,9 @@ export function PayView() {
                 </div>
               ) : (
                 <Alert>
-                  <AlertDescription>{t('done', { status: p.status })}</AlertDescription>
+                  <AlertDescription>
+                    {t(p.status === 'PAID' ? 'donePaid' : 'doneFailed')}
+                  </AlertDescription>
                 </Alert>
               )}
               <p className="text-xs text-muted-foreground">{t('notice')}</p>

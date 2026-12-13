@@ -224,7 +224,7 @@ function MembersTable({ classId, onChange }: { classId: string; onChange: () => 
     <div className="mt-4 space-y-3">
       <ApiErrorAlert error={members.error} />
       <Input
-        placeholder="Search…"
+        placeholder={t('search')}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
         className="max-w-sm"

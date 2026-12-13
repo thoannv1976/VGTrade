@@ -14,10 +14,19 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/auth-context';
 import { fromInput } from '@/lib/money';
 import { useCategoryOptions } from '@/lib/use-categories';
-import { INCOTERMS, type Rfq, RFQ_TYPES, RFQ_UNITS, selectClass, SHIPPING_MODES } from './common';
+import {
+  INCOTERMS,
+  type Rfq,
+  RFQ_TYPES,
+  RFQ_UNITS,
+  selectClass,
+  SHIPPING_MODES,
+  useUnitName,
+} from './common';
 
 /** Buyer RFQ form; ?companyId=&productId=&name=&categoryId= pre-fill an invited request. */
 export function RfqForm() {
+  const unitName = useUnitName();
   const t = useTranslations('b2b');
   const router = useRouter();
   const sp = useSearchParams();
@@ -162,7 +171,7 @@ export function RfqForm() {
                 <select id="unit" className={selectClass} value={f.unit} onChange={set('unit')}>
                   {RFQ_UNITS.map((u) => (
                     <option key={u} value={u}>
-                      {u}
+                      {unitName(u)}
                     </option>
                   ))}
                 </select>

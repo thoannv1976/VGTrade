@@ -104,7 +104,10 @@ export function SiteHeader() {
                 <DropdownMenuItem
                   onClick={async () => {
                     await signOut();
-                    router.push('/');
+                    // full page load: forms and data of this person must not stay in memory
+                    // for the next one on a shared computer
+                    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intended
+                    window.location.assign('/');
                   }}
                 >
                   <LogOut className="size-4" aria-hidden /> {t('signOut')}

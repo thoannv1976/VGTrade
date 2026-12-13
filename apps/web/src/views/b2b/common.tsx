@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/i18n/locale-provider';
+import { localTime } from '@/lib/dates';
 import { fmt } from '@/lib/money';
 import { useApi } from '@/lib/use-api';
 import { useDownload } from '@/lib/download';
@@ -139,6 +140,13 @@ export const RFQ_UNITS = [
 
 export const selectClass = 'h-9 w-full rounded-md border bg-white px-2 text-sm';
 
+/** Unit name in the reader's language; unknown units are shown as entered. */
+export function useUnitName(): (unit: string) => string {
+  const t = useTranslations('products');
+  return (u) =>
+    (RFQ_UNITS as readonly string[]).includes(u) ? t(`units.${u}` as 'units.piece') : u;
+}
+
 export function RfqStatus({ status }: { status: string }) {
   const t = useTranslations('b2b.rfqStatuses');
   return (
@@ -175,11 +183,12 @@ export function PdfButton({ path, filename }: { path: string; filename: string }
 
 /** Read-only RFQ facts, shared by buyer and supplier pages. */
 export function RfqFacts({ rfq }: { rfq: Rfq }) {
+  const unitName = useUnitName();
   const t = useTranslations('b2b');
   const { locale } = useLocale();
   const rows: [string, React.ReactNode][] = [
     [t('rfqType'), t(`rfqTypes.${rfq.type}`)],
-    [t('quantity'), `${rfq.quantity.toLocaleString(locale)} ${rfq.unit}`],
+    [t('quantity'), `${rfq.quantity.toLocaleString(locale)} ${unitName(rfq.unit)}`],
     [
       t('destination'),
       `${rfq.destinationCountry}${rfq.destinationPort ? ` – ${rfq.destinationPort}` : ''}`,
@@ -243,15 +252,14 @@ export function VersionCard({
 }) {
   const t = useTranslations('b2b');
   const { locale } = useLocale();
+  const unitName = useUnitName();
   const m = (x: number) => fmt(x, v.currency, locale);
   return (
     <div className="space-y-2 rounded-md border bg-white p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold">
           {t('version', { v: v.version })} ·{' '}
-          <span className="text-xs text-muted-foreground">
-            {v.sentAt.slice(0, 16).replace('T', ' ')}
-          </span>
+          <span className="text-xs text-muted-foreground">{localTime(v.sentAt)}</span>
         </p>
         <PdfButton
           path={`/quotations/${quotationId}/versions/${v.version}/pdf`}
@@ -272,7 +280,7 @@ export function VersionCard({
             <tr key={k}>
               <td>{i.description}</td>
               <td className="text-right">
-                {i.quantity.toLocaleString(locale)} {i.unit}
+                {i.quantity.toLocaleString(locale)} {unitName(i.unit)}
               </td>
               <td className="text-right">{m(i.unitPriceMinor)}</td>
               <td className="text-right">{m(i.unitPriceMinor * i.quantity)}</td>

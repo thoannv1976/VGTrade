@@ -22,6 +22,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { localTime } from '@/lib/dates';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useDownload } from '@/lib/download';
@@ -179,7 +180,7 @@ function Evidence({ e }: { e: Submission['evidence'] }) {
   return (
     <details className="rounded-md border bg-slate-50 p-3 text-xs">
       <summary className="cursor-pointer font-medium">
-        {t('evidence')} · {e.capturedAt.slice(0, 16).replace('T', ' ')}
+        {t('evidence')} · {localTime(e.capturedAt)}
       </summary>
       {c && (
         <div className="mt-2 space-y-1">
@@ -557,7 +558,7 @@ function GradeEditor({
                     {[...detail.data!.versions].reverse().map((v) => (
                       <li key={v.version} className="rounded border p-2 text-xs">
                         <b>{t('version', { v: v.version })}</b> ·{' '}
-                        {v.submittedAt?.slice(0, 16).replace('T', ' ')}
+                        {v.submittedAt ? localTime(v.submittedAt) : null}
                         <p className="whitespace-pre-wrap">{v.text}</p>
                         <FileList submissionId={s.id} files={v.files} />
                       </li>

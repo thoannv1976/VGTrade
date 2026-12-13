@@ -117,6 +117,7 @@
     "COMPANY_CTO": "CTO"
   },
   "edu": {
+    "search": "Search by name, ID, e-mail…",
     "title": "Education Center",
     "myClasses": "My classes",
     "noClasses": "You are not assigned to any class yet.",
@@ -706,9 +707,17 @@
     "approve": "Approve payment",
     "decline": "Decline payment",
     "status": "Status",
-    "done": "Payment {status}. Your orders have been updated.",
     "viewOrders": "View my orders",
-    "notice": "The order is marked paid only when the gateway's signed confirmation (webhook) is verified by the server."
+    "notice": "The order is marked paid only when the gateway's signed confirmation (webhook) is verified by the server.",
+    "statuses": {
+      "PENDING": "Pending",
+      "PAID": "Paid",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired"
+    },
+    "donePaid": "Payment successful. Your order has been updated.",
+    "doneFailed": "Payment was not completed. The order has been cancelled."
   },
   "orders": {
     "title": "My orders",
@@ -777,7 +786,28 @@
       "PICKED_UP": "Picked up"
     },
     "payNow": "Pay now",
-    "cancelCheckout": "Cancel unpaid checkout"
+    "cancelCheckout": "Cancel unpaid checkout",
+    "events": {
+      "PLACED": "Order placed",
+      "PAID": "Paid",
+      "PAYMENT_FAILED": "Payment failed",
+      "PROCESSING": "Seller is processing",
+      "SHIPPED": "Handed to carrier",
+      "PICKED_UP": "Picked up",
+      "IN_TRANSIT": "In transit",
+      "CUSTOMS_CLEARANCE": "Customs clearance",
+      "DELIVERED": "Delivered",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "RETURN_REQUESTED": "Return requested",
+      "RETURNED": "Returned",
+      "PARTIALLY_REFUNDED": "Partially refunded",
+      "REFUNDED": "Refunded",
+      "CANCELLED_BY_BUYER": "Cancelled by buyer before payment",
+      "PAYMENT_EXPIRED": "Cancelled: payment overdue",
+      "SAMPLE_ORDERED": "Sample ordered",
+      "QUOTATION_ACCEPTED": "Quotation accepted"
+    }
   },
   "b2b": {
     "rfqs": "Requests for quotation",
