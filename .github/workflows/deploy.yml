@@ -66,13 +66,13 @@ jobs:
           gcloud run deploy vgtrade-api $COMMON $(flags vgtrade-api) --tag candidate \
             --image $REGISTRY/api:$SHA \
             --service-account vgtrade-api@$PROJECT.iam.gserviceaccount.com \
-            --cpu 1 --memory 1Gi --concurrency 80 --min-instances 0 --max-instances 5 --timeout 60 \
+            --cpu 1 --memory 1Gi --concurrency 80 --min-instances 0 --max-instances 5 --timeout 300 \
             --cpu-boost --set-secrets PAYMENT_SIMULATOR_SECRET=payment-simulator-secret:latest \
             --set-env-vars "APP_MODE=TRAINING,LIVE_MODE_ENABLED=false,AI_PROVIDER=simulated,FIREBASE_PROJECT_ID=$PROJECT,FIREBASE_STORAGE_BUCKET=$PROJECT.firebasestorage.app,CORS_ORIGINS=$WEB_URL,JOBS_INVOKER_EMAIL=vgtrade-jobs@$PROJECT.iam.gserviceaccount.com,JOBS_AUDIENCE=$API_URL"
           gcloud run deploy vgtrade-web $COMMON $(flags vgtrade-web) --tag candidate \
             --image $REGISTRY/web:$SHA \
             --service-account vgtrade-web@$PROJECT.iam.gserviceaccount.com \
-            --cpu 1 --memory 512Mi --concurrency 100 --min-instances 0 --max-instances 5 --timeout 60 \
+            --cpu 1 --memory 512Mi --concurrency 100 --min-instances 0 --max-instances 5 --timeout 300 \
             --cpu-boost
       - name: Check the candidates
         run: |

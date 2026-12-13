@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.factory.js';
+import { CloudLogger } from './common/cloud-logger.js';
 import { loadEnv } from './config/env.js';
 
 async function bootstrap(): Promise<void> {
@@ -20,6 +21,7 @@ async function bootstrap(): Promise<void> {
   }
   const app = await NestFactory.create<NestExpressApplication>(AppModule.register(env), {
     rawBody: true,
+    ...(env.NODE_ENV === 'production' ? { logger: new CloudLogger() } : {}),
   });
   configureApp(app, env);
   app.enableShutdownHooks();

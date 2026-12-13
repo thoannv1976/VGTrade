@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 // Integration tests: real API + Firebase Auth/Firestore emulators (run via `pnpm test:int`).
 export default defineConfig({
   test: {
+    setupFiles: ['test/integration/index-guard.ts'],
     include: ['test/integration/**/*.int.test.ts'],
     environment: 'node',
     fileParallelism: false,

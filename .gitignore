@@ -20,6 +20,7 @@ coverage/
 secrets/
 demo-accounts*.txt
 demo-accounts*.json
+.demo-seed-state*.json
 
 # firebase
 .firebase/
