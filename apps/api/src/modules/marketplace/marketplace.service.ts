@@ -5,6 +5,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { AuthenticatedPrincipal } from '../../auth/auth.types.js';
 import { NotFound } from '../../common/errors.js';
 import { chunk, serialize, serverNow } from '../../common/firestore.js';
+import { TtlCache } from '../../common/ttl-cache.js';
 import { APP_ENV, type AppEnv } from '../../config/env.js';
 import { FirebaseService } from '../../firebase/firebase.service.js';
 import { CatalogService } from '../catalog/catalog.service.js';
@@ -88,6 +89,7 @@ export function publicProduct(id: string, x: ProductDoc) {
  */
 @Injectable()
 export class MarketplaceService {
+  private readonly shared: TtlCache<unknown>;
   private vocab?: { at: number; terms: string[]; names: { id: string; en: string; vi?: string }[] };
 
   constructor(
@@ -95,7 +97,9 @@ export class MarketplaceService {
     private readonly fx: FxService,
     private readonly catalog: CatalogService,
     @Inject(APP_ENV) private readonly env: AppEnv,
-  ) {}
+  ) {
+    this.shared = new TtlCache(env.SEARCH_CACHE_TTL_MS);
+  }
 
   private get db() {
     return this.firebase.firestore;
@@ -238,7 +242,16 @@ export class MarketplaceService {
   }
 
   // ------------------------------------------------------------------ search
+  /** Results are the same for everybody, so they are shared for a few seconds per instance. */
   async search(p: AuthenticatedPrincipal, s: MarketplaceSearch) {
+    const [result] = await Promise.all([
+      this.shared.get(`search:${JSON.stringify(s)}`, () => this.runSearch(s)),
+      s.q ? this.recordSearch(p.uid, s.q) : null,
+    ]);
+    return result as Awaited<ReturnType<MarketplaceService['runSearch']>>;
+  }
+
+  private async runSearch(s: MarketplaceSearch) {
     const fx = await this.fx.current();
     const tokens = s.q ? searchTokens(s.q).slice(0, 10) : [];
     let query: FirebaseFirestore.Query = this.listed();
@@ -312,7 +325,6 @@ export class MarketplaceService {
       markets: count(rows.flatMap((r) => r.x.allowedMarkets as string[])),
     };
     const page = rows.slice(s.offset, s.offset + s.limit);
-    if (s.q) await this.recordSearch(p.uid, s.q);
     return {
       total: rows.length,
       truncated: snap.size >= SCAN_LIMIT,
@@ -393,15 +405,25 @@ export class MarketplaceService {
   }
 
   async home(p: AuthenticatedPrincipal, display = 'USD') {
+    const [shelves, categories] = await Promise.all([
+      this.shared.get(`home:${display}`, () => this.shelves(display)),
+      this.catalog.listCategories(p),
+    ]);
+    return {
+      categories: categories.filter((c) => c.parentId === null),
+      ...(shelves as Awaited<ReturnType<MarketplaceService['shelves']>>),
+    };
+  }
+
+  private async shelves(display: string) {
     const fx = await this.fx.current();
-    const [latest, byMarketSnaps, categories, suppliers] = await Promise.all([
+    const [latest, byMarketSnaps, suppliers] = await Promise.all([
       this.listed().orderBy('publishedAt', 'desc').limit(12).get(),
       Promise.all(
         HOME_MARKETS.map((m) =>
           this.listed().where('allowedMarkets', 'array-contains', m).limit(4).get(),
         ),
       ),
-      this.catalog.listCategories(p),
       this.suppliers({ limit: 8, offset: 0 }),
     ]);
     const all = [...latest.docs, ...byMarketSnaps.flatMap((s) => s.docs)];
@@ -417,7 +439,6 @@ export class MarketplaceService {
         ),
       );
     return {
-      categories: categories.filter((c) => c.parentId === null),
       featured: cards(latest.docs),
       byMarket: Object.fromEntries(HOME_MARKETS.map((m, i) => [m, cards(byMarketSnaps[i]!.docs)])),
       suppliers: suppliers.items,

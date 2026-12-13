@@ -10,6 +10,8 @@ export const EnvSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8081),
   APP_MODE: z.enum(['TRAINING', 'LIVE']).default('TRAINING'),
   LIVE_MODE_ENABLED: BoolString,
+  /** How long an ordinary user's "session not revoked" answer is reused (0 = ask every time). */
+  AUTH_SESSION_CACHE_MS: z.coerce.number().int().min(0).default(60_000),
   /** Cache for marketplace vocabulary / exchange rates (0 disables – used by tests). */
   SEARCH_CACHE_TTL_MS: z.coerce.number().int().min(0).default(30_000),
   /** HMAC secret of the training payment simulator (Secret Manager in cloud). */
