@@ -105,7 +105,8 @@ PROJECT=vgtrade SNAPSHOT=2026-12-13T03:47:00Z RESTORED=<tên-mới> \
   ACCESS_TOKEN=$(gcloud auth print-access-token) node scripts/compare-databases.mjs
 ```
 
-Diễn tập khôi phục ngày 13/12/2026: đang chờ Google sao chép xong để đối chiếu.
+Diễn tập ngày 13/12/2026: sao chép về thời điểm 03:47 UTC mất 24 phút (mục tiêu RTO ≤ 4 giờ, RPO ≤ 1 giờ); 4.469/4.469 tài liệu giống hệt
+bản gốc, không thiếu, không thừa, không sai khác. Chưa thử đường "từ bản sao lưu hằng ngày" vì bản đầu tiên chưa được tạo.
 
 Chưa nằm trong bản sao lưu: tài khoản đăng nhập (Firebase Authentication) và file trong Storage.
 

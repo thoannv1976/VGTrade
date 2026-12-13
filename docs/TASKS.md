@@ -76,7 +76,7 @@ chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video 
 **Hạn chế đã biết:** tìm kiếm toàn văn chưa có (GĐ 4); biến thể dùng chung kho theo SKU riêng nhưng giá vốn biến thể
 chỉ nhập qua API; chưa có upload ảnh hàng loạt.
 
-## GĐ 10 – Triển khai, kiểm thử, hướng dẫn
+## GĐ 10 – Triển khai, kiểm thử, hướng dẫn ✅
 
 - [x] Hạ tầng `asia-southeast1`: Firestore, Auth, Storage, Cloud Run, Artifact Registry, Secret Manager, tài khoản dịch vụ quyền tối thiểu, cảnh báo ngân sách và lỗi
 - [x] CI build container; deploy tự động không dùng khóa (Workload Identity Federation), kiểm tra phiên bản mới trước khi chuyển lưu lượng
@@ -84,7 +84,7 @@ chỉ nhập qua API; chưa có upload ảnh hàng loạt.
 - [x] Dữ liệu demo trên cloud: 3 trường, 10 lớp, 10 giảng viên, 300 sinh viên, 60 công ty (20 công ty mẫu mục 60), 40 sản phẩm, đơn hàng, RFQ, báo giá – tất cả là mô phỏng
 - [x] T24: 500 người đồng thời, p95 đọc 359 ms, tìm kiếm 380 ms, không lỗi (DEPLOYMENT mục 9)
 - [x] T25: quay lui trên hệ thống thật trong 10 giây, không mất yêu cầu nào (DEPLOYMENT mục 6)
-- [~] T20: đã bật PITR và sao lưu hằng ngày; diễn tập khôi phục đang chạy (DEPLOYMENT mục 7)
+- [x] T20: khôi phục theo thời điểm sang database riêng trong 24 phút, 4.469 tài liệu giống hệt bản gốc (DEPLOYMENT mục 7)
 - [x] Test tích hợp báo lỗi khi truy vấn thiếu composite index (emulator không kiểm tra điều này)
 - [x] Hướng dẫn sử dụng cho quản trị, giảng viên, sinh viên, người mua (`docs/guides/`)
 
@@ -210,7 +210,7 @@ Sàn chưa SEO công khai vì chế độ TRAINING không công khai trên Inter
 | T17 | Chấm điểm – lưu đúng rubric và minh chứng             | 7   | [x]                           |
 | T18 | Thu hồi quyền                                         | 1   | [x]                           |
 | T19 | AI truy cập dữ liệu công ty khác bị từ chối           | 8   | [x]                           |
-| T20 | Backup và restore                                     | 10  | [ ]                           |
+| T20 | Backup và restore                                     | 10  | [x]                           |
 | T21 | Import file lỗi không làm hỏng dữ liệu                | 1   | [x]                           |
 | T22 | Đổi companyId/scope trên request bị từ chối           | 1–2 | [x]                           |
 | T23 | Training gọi API thanh toán thật bị chặn              | 0–5 | [x]                           |
