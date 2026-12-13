@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { ReportProduct } from './growth/platform-panels';
 import { ApiErrorAlert } from '@/components/api-error';
 import { ProductCard, type ProductCardData } from '@/components/market/product-card';
 import { Badge } from '@/components/ui/badge';
@@ -374,6 +375,9 @@ export function ProductDetail() {
             </div>
           ) : null}
         </section>
+      </div>
+      <div className="mt-6">
+        <ReportProduct key={p.id} productId={p.id} />
       </div>
       {(similar.data ?? []).length ? (
         <section className="mt-12">

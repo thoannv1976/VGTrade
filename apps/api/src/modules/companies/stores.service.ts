@@ -204,7 +204,7 @@ export class StoresService {
     if (!storeSnap.exists || !companySnap.exists) throw NotFound('Store');
     const store = storeSnap.data()!;
     const company = companySnap.data()!;
-    const preview = store.status !== 'PUBLISHED';
+    const preview = store.status !== 'PUBLISHED' || company.status === 'SUSPENDED';
     if (preview && !this.authz.can(p, 'company.read', this.access.scope(company as never, storeId)))
       throw NotFound('Store');
     const publicCompany = Object.fromEntries(

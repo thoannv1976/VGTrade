@@ -650,6 +650,8 @@ export const CheckoutSchema = z.object({
   paymentMethod: z.enum(PAYMENT_METHODS),
   paymentCurrency: CurrencySchema.default('USD'),
   note: z.string().trim().max(500).optional(),
+  /** At most one voucher is applied per seller; the server computes every discount. */
+  voucherCodes: z.array(z.string().trim().toUpperCase().max(20)).max(10).default([]),
 });
 export type CheckoutInput = z.infer<typeof CheckoutSchema>;
 
@@ -661,6 +663,18 @@ export const ShippingQuoteSchema = z.object({
     .regex(/^[A-Z]{2}$/),
   shippingMethod: z.enum(SHIPPING_METHODS).default('STANDARD'),
   paymentCurrency: CurrencySchema.default('USD'),
+  /** Comma-separated voucher codes. */
+  vouchers: z
+    .string()
+    .max(220)
+    .default('')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((x) => x.trim().toUpperCase())
+        .filter(Boolean)
+        .slice(0, 10),
+    ),
 });
 
 export const SimulatePaymentSchema = z.object({ outcome: z.enum(['SUCCESS', 'FAILURE']) });
@@ -955,4 +969,112 @@ export const AiBuyerRfqSchema = z.object({
   companyId: IdSchema,
   productId: IdSchema.optional(),
   quantity: z.number().int().min(1).max(10_000_000).optional(),
+});
+
+// ---------- phase 9: marketing, CRM, administration ----------
+import { CRM_STAGES as _CS, CUSTOMER_TYPES as _CT } from '@vgtrade/types';
+
+export const VoucherCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9]{4,20}$/, 'Use 4–20 letters or digits');
+
+export const VoucherSchema = z
+  .object({
+    code: VoucherCodeSchema,
+    type: z.enum(['PERCENT', 'FIXED']),
+    /** PERCENT: whole percent off. */
+    percent: z.number().int().min(1).max(90).optional(),
+    /** FIXED: amount off; also the currency of minOrderMinor / maxDiscountMinor. */
+    amountMinor: AmountMinorSchema.min(1).optional(),
+    currency: CurrencySchema.default('USD'),
+    minOrderMinor: AmountMinorSchema.default(0),
+    maxDiscountMinor: AmountMinorSchema.min(1).optional(),
+    usageLimit: z.number().int().min(1).max(100_000),
+    perBuyerLimit: z.number().int().min(1).max(100).default(1),
+    productIds: z.array(IdSchema).max(50).default([]),
+    startsAt: z.iso.datetime({ offset: true }),
+    endsAt: z.iso.datetime({ offset: true }),
+  })
+  .refine((v) => (v.type === 'PERCENT' ? v.percent !== undefined : v.amountMinor !== undefined), {
+    message: 'Enter the percentage or the amount of the discount',
+    path: ['percent'],
+  })
+  .refine((v) => new Date(v.endsAt) > new Date(v.startsAt), {
+    message: 'The end must be after the start',
+    path: ['endsAt'],
+  });
+export type VoucherInput = z.infer<typeof VoucherSchema>;
+export const VoucherStatusSchema = z.object({ status: z.enum(['ACTIVE', 'PAUSED']) });
+
+export const AdCampaignSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100),
+    productIds: z.array(IdSchema).min(1).max(20),
+    keywords: z.array(z.string().trim().min(2).max(60)).max(20).default([]),
+    markets: z
+      .array(z.string().regex(/^[A-Z]{2}$/))
+      .max(30)
+      .default([]),
+    /** Cost per click and total budget in USD cents of VIRTUAL money. */
+    bidMinor: z.number().int().min(1).max(10_000),
+    budgetMinor: z.number().int().min(100).max(100_000_000),
+    startsAt: z.iso.datetime({ offset: true }),
+    endsAt: z.iso.datetime({ offset: true }),
+  })
+  .refine((c) => c.budgetMinor >= c.bidMinor, {
+    message: 'The budget must cover at least one click',
+    path: ['budgetMinor'],
+  })
+  .refine((c) => new Date(c.endsAt) > new Date(c.startsAt), {
+    message: 'The end must be after the start',
+    path: ['endsAt'],
+  });
+export type AdCampaignInput = z.infer<typeof AdCampaignSchema>;
+export const AdCampaignStatusSchema = z.object({ status: z.enum(['ACTIVE', 'PAUSED', 'ENDED']) });
+export const AdServeQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  category: IdSchema.optional(),
+  market: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
+  currency: CurrencySchema.default('USD'),
+});
+
+export const LeadSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  organisation: z.string().trim().max(160).optional(),
+  type: z.enum(_CT),
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
+  interest: z.string().trim().max(300).optional(),
+  valueUsdMinor: AmountMinorSchema.default(0),
+  assigneeUid: z.string().min(1).max(128).nullable().optional(),
+  nextFollowUpAt: z.iso.date().nullable().optional(),
+});
+export type LeadInput = z.infer<typeof LeadSchema>;
+// no default here: an absent value must not reset the stored one
+export const LeadPatchSchema = LeadSchema.extend({ valueUsdMinor: AmountMinorSchema }).partial();
+export const LeadStageSchema = z.object({
+  stage: z.enum(_CS),
+  reason: z.string().trim().max(500).optional(),
+});
+export const LeadActivitySchema = z.object({
+  type: z.enum(['NOTE', 'CALL', 'EMAIL', 'MEETING', 'TASK']),
+  text: z.string().trim().min(1).max(2000),
+});
+
+export const ResolveReportSchema = z.object({
+  action: z.enum(['DISMISS', 'REMOVE_MESSAGE', 'BLOCK_CONVERSATION', 'SUSPEND_PRODUCT']),
+  note: z.string().trim().min(3).max(500),
+});
+export const CompanyStatusSchema = z.object({
+  status: z.enum(['ACTIVE', 'SUSPENDED']),
+  reason: z.string().trim().min(3).max(500),
 });

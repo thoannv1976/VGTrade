@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { can } from '@vgtrade/permissions';
 import type { CreateRfqInput } from '@vgtrade/validation';
 import type { AuthenticatedPrincipal } from '../../auth/auth.types.js';
@@ -138,7 +138,26 @@ export class RfqsService {
       targetId: id,
       details: { matches: matches.length, visibility: doc.visibility },
     });
+    await this.run(this.matchedHooks, id, doc.matchedCompanyIds);
     return { rfq: withId(id, doc), matches };
+  }
+
+  private readonly logger = new Logger(RfqsService.name);
+  private readonly matchedHooks: ((rfqId: string, companyIds: string[]) => Promise<void>)[] = [];
+  private readonly closedHooks: ((rfqId: string, reason: string) => Promise<void>)[] = [];
+  /** Run after suppliers were matched to a new RFQ (CRM pipeline). */
+  onMatched(hook: (rfqId: string, companyIds: string[]) => Promise<void>) {
+    this.matchedHooks.push(hook);
+  }
+  /** Run after the buyer cancelled an RFQ. */
+  onClosed(hook: (rfqId: string, reason: string) => Promise<void>) {
+    this.closedHooks.push(hook);
+  }
+  private async run<T>(hooks: ((id: string, arg: T) => Promise<void>)[], id: string, arg: T) {
+    for (const hook of hooks)
+      await hook(id, arg).catch((err: unknown) =>
+        this.logger.error(`RFQ hook failed for ${id}`, err as Error),
+      );
   }
 
   /** Score candidate suppliers for an RFQ (excluding the buyer's own companies). */
@@ -306,6 +325,7 @@ export class RfqsService {
     if (r.buyerUid !== p.uid) throw NotFound('RFQ');
     if (r.status !== 'OPEN') throw Conflict(`RFQ is ${r.status}`);
     await this.db.collection('rfqs').doc(id).update({ status: 'CANCELLED', closedAt: serverNow() });
+    await this.run(this.closedHooks, id, 'CANCELLED_BY_BUYER');
     return this.get(p, id);
   }
 }

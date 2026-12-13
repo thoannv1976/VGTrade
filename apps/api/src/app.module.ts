@@ -6,6 +6,14 @@ import { APP_ENV, type AppEnv } from './config/env.js';
 import { FirebaseModule } from './firebase/firebase.module.js';
 import { AdminController } from './modules/admin/admin.controller.js';
 import { AdminService } from './modules/admin/admin.service.js';
+import { PlatformController } from './modules/admin/platform.controller.js';
+import { PlatformService } from './modules/admin/platform.service.js';
+import { DashboardService } from './modules/analytics/dashboard.service.js';
+import { CrmController } from './modules/crm/crm.controller.js';
+import { CrmService } from './modules/crm/crm.service.js';
+import { AdsService } from './modules/marketing/ads.service.js';
+import { MarketingController } from './modules/marketing/marketing.controller.js';
+import { VouchersService } from './modules/marketing/vouchers.service.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { B2bController, ChatController } from './modules/b2b/b2b.controller.js';
 import { ChatService } from './modules/b2b/chat.service.js';
@@ -91,6 +99,9 @@ export class AppModule {
         ChatController,
         EduController,
         AiController,
+        MarketingController,
+        CrmController,
+        PlatformController,
       ],
       providers: [
         { provide: APP_ENV, useValue: env },
@@ -107,6 +118,11 @@ export class AppModule {
         AiService,
         AssistantService,
         AiBuyersService,
+        VouchersService,
+        AdsService,
+        CrmService,
+        DashboardService,
+        PlatformService,
         TenancyService,
         MembershipsService,
         ImportsService,

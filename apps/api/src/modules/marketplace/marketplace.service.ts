@@ -162,6 +162,23 @@ export class MarketplaceService {
     };
   }
 
+  /** Public cards of listed products by id (sponsored placements). */
+  async cards(ids: string[], display: string) {
+    const docs = (
+      await this.db.getAll(...ids.map((id) => this.db.collection('products').doc(id)))
+    ).filter((d) => d.get('listed') === true);
+    const [fx, suppliers] = await Promise.all([
+      this.fx.current(),
+      this.suppliersFor(docs.map((d) => d.get('companyId') as string)),
+    ]);
+    return new Map(
+      docs.map((d) => {
+        const x = d.data() as ProductDoc;
+        return [d.id, this.card(d.id, x, suppliers.get(x.companyId), display, fx)] as const;
+      }),
+    );
+  }
+
   // ------------------------------------------------------------------ vocabulary (suggest / did-you-mean)
   private async vocabulary() {
     if (this.vocab && Date.now() - this.vocab.at < this.env.SEARCH_CACHE_TTL_MS) return this.vocab;

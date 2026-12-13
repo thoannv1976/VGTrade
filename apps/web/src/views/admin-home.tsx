@@ -8,9 +8,16 @@ import { PageShell } from '@/components/require-auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/auth-context';
 import { isPlatformStaff } from '@/lib/roles';
 import { useApi } from '@/lib/use-api';
+import {
+  AuditPanel,
+  CompaniesAdmin,
+  PlatformOverview,
+  ReportsPanel,
+} from './growth/platform-panels';
 
 interface University {
   id: string;
@@ -24,6 +31,7 @@ export function AdminHome() {
   const t = useTranslations('admin');
   const tc = useTranslations('common');
   const tcat = useTranslations('catalog');
+  const tm = useTranslations('mkt');
   const { me, call } = useAuth();
   const unis = useApi<University[]>('/universities');
   const [error, setError] = useState<unknown>();
@@ -40,6 +48,27 @@ export function AdminHome() {
         ) : null
       }
     >
+      {staff ? (
+        <div className="mb-8 space-y-6">
+          <PlatformOverview />
+          <Tabs defaultValue="reports">
+            <TabsList>
+              <TabsTrigger value="reports">{tm('moderation')}</TabsTrigger>
+              <TabsTrigger value="companies">{tm('companies')}</TabsTrigger>
+              <TabsTrigger value="audit">{tm('audit')}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="reports">
+              <ReportsPanel />
+            </TabsContent>
+            <TabsContent value="companies">
+              <CompaniesAdmin />
+            </TabsContent>
+            <TabsContent value="audit">
+              <AuditPanel />
+            </TabsContent>
+          </Tabs>
+        </div>
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <h2 className="mb-3 text-lg font-semibold">{t('universities')}</h2>

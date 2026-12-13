@@ -211,3 +211,24 @@ Tất cả yêu cầu đăng nhập (sàn thực hành không công khai). `curr
 | POST       | `/orders/:id/ai-buyer-payment`            | `simulation.manage` – thanh toán mô phỏng cho đơn của khách AI     |
 
 Lỗi mới: `429 AI_QUOTA_EXCEEDED`, `502 AI_UNAVAILABLE`.
+
+## Đã triển khai (GĐ 9)
+
+| Method             | Endpoint                                                    | Quyền / ghi chú                                        |
+| ------------------ | ----------------------------------------------------------- | ------------------------------------------------------ |
+| GET                | `/companies/:id/dashboard?months=`                          | `analytics.read`; phần tài chính cần `finance.read`    |
+| GET / POST         | `/companies/:id/vouchers`                                   | `analytics.read` / `marketing.manage`                  |
+| PUT                | `/vouchers/:id/status`                                      | `marketing.manage`                                     |
+| GET                | `/checkout/quote?…&vouchers=A,B`                            | thêm `voucherIssues`, `discountMinor` mỗi nhà bán      |
+| POST               | `/checkout` (`voucherCodes[]`)                              | 422 nếu có mã không dùng được                          |
+| GET / POST         | `/companies/:id/ad-campaigns`                               | `analytics.read` / `marketing.manage`                  |
+| PUT                | `/ad-campaigns/:id/status`                                  | `marketing.manage`                                     |
+| GET / POST         | `/public/sponsored` · `/public/sponsored/:token/click`      | đã đăng nhập                                           |
+| GET / POST         | `/companies/:id/crm` · `/crm/customers` · `/crm/leads`      | đọc: bán hàng hoặc giảng viên; ghi: `customers.manage` |
+| GET / PATCH / POST | `/leads/:id` · `/leads/:id/stage` · `/leads/:id/activities` | `customers.manage` (ghi)                               |
+| GET                | `/admin/dashboard`                                          | `platform.manage` hoặc `finance.platform`              |
+| GET / POST         | `/admin/companies` · `/admin/companies/:id/status`          | `platform.manage`                                      |
+| GET                | `/admin/products?status=` · `/admin/reports?status=`        | `products.moderate`                                    |
+| GET                | `/classes/:id/reports`                                      | `class.manage`                                         |
+| POST               | `/reports/:id/resolve`                                      | kiểm duyệt viên hoặc giảng viên của lớp                |
+| POST               | `/public/products/:id/report`                               | đã đăng nhập, mỗi người một báo cáo mở                 |

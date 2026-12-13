@@ -24,6 +24,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AiCoachPanel } from './ai/ai-panels';
 import { SellerB2bTab } from './b2b/seller-b2b';
+import { CrmPanel } from './growth/crm-panel';
+import { DashboardPanel } from './growth/dashboard-panel';
+import { MarketingPanel } from './growth/marketing-panel';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/auth-context';
 import { useApi } from '@/lib/use-api';
@@ -153,6 +156,7 @@ export interface CompanyDetail {
 export function CompanyWorkspace() {
   const { companyId } = useParams<{ companyId: string }>();
   const ta = useTranslations('ai');
+  const tm = useTranslations('mkt');
   const t = useTranslations('company');
   const tp = useTranslations('products');
   const ti = useTranslations('inventory');
@@ -170,6 +174,7 @@ export function CompanyWorkspace() {
   if (!detail.data) return <PageShell title={tc('loading')}>{null}</PageShell>;
   const d = detail.data;
   const can = (perm: string) => d.me.permissions.includes(perm);
+  const crm = can('customers.manage') || can('quotations.manage') || can('simulation.manage');
 
   return (
     <PageShell
@@ -190,8 +195,9 @@ export function CompanyWorkspace() {
     >
       <p className="-mt-4 mb-4 text-xs text-muted-foreground">{t('simulated')}</p>
       <Tabs defaultValue={initialTab}>
-        <TabsList className="flex-wrap">
+        <TabsList className="h-auto! flex-wrap justify-start [&>*]:flex-none [&>*]:h-8">
           <TabsTrigger value="overview">{t('overview')}</TabsTrigger>
+          {can('analytics.read') && <TabsTrigger value="dashboard">{tm('dashboard')}</TabsTrigger>}
           <TabsTrigger value="profile">{t('profile')}</TabsTrigger>
           <TabsTrigger value="members">{t('members')}</TabsTrigger>
           <TabsTrigger value="plan">{t('plan')}</TabsTrigger>
@@ -200,6 +206,8 @@ export function CompanyWorkspace() {
           <TabsTrigger value="inventory">{ti('tab')}</TabsTrigger>
           <TabsTrigger value="orders">{to('seller')}</TabsTrigger>
           <TabsTrigger value="b2b">B2B</TabsTrigger>
+          <TabsTrigger value="marketing">{tm('marketing')}</TabsTrigger>
+          {crm && <TabsTrigger value="crm">{tm('crm')}</TabsTrigger>}
           {can('ai.use') && <TabsTrigger value="ai">{ta('tab')}</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview">
@@ -236,6 +244,17 @@ export function CompanyWorkspace() {
         {can('ai.use') && (
           <TabsContent value="ai">
             <AiCoachPanel companyId={companyId} />
+          </TabsContent>
+        )}
+        <TabsContent value="dashboard">
+          <DashboardPanel companyId={companyId} />
+        </TabsContent>
+        <TabsContent value="marketing">
+          <MarketingPanel companyId={companyId} canManage={can('marketing.manage')} />
+        </TabsContent>
+        {crm && (
+          <TabsContent value="crm">
+            <CrmPanel companyId={companyId} members={d.members} />
           </TabsContent>
         )}
         <TabsContent value="b2b">

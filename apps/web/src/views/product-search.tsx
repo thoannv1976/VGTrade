@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ApiErrorAlert } from '@/components/api-error';
 import { ProductCard, type ProductCardData } from '@/components/market/product-card';
+import { SponsoredRow } from '@/components/market/sponsored-row';
 import { SearchBox } from '@/components/market/search-box';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -72,6 +73,13 @@ export function ProductSearch() {
   const [error, setError] = useState<unknown>();
   const [loading, setLoading] = useState(false);
   const qs = params.toString();
+  const adQuery = new URLSearchParams(
+    ['q', 'category', 'market'].flatMap((k) => {
+      const v = params.get(k);
+      return v ? [[k, v]] : [];
+    }),
+  );
+  adQuery.set('currency', currency);
 
   const query = (offset: number) => {
     const sp = new URLSearchParams(qs);
@@ -257,6 +265,7 @@ export function ProductSearch() {
               ?
             </p>
           ) : null}
+          <SponsoredRow key={adQuery.toString()} query={adQuery.toString()} />
           <ApiErrorAlert error={error} />
           {loading && !items.length ? (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

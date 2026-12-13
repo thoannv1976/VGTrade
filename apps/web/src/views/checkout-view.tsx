@@ -21,6 +21,8 @@ interface Quote {
   sellers: {
     companyId: string;
     subtotalMinor: number;
+    discountMinor: number;
+    voucher: { code: string } | null;
     shippingMinor: number;
     totalMinor: number;
     shipping: { carrier: string; transitDays: number };
@@ -32,6 +34,7 @@ interface Quote {
     }[];
   }[];
   issues: { sku: string; issues: string[] }[];
+  voucherIssues: { code: string; reason: string }[];
   fx: { simulated: boolean; source: string };
 }
 
@@ -52,6 +55,7 @@ const METHODS = ['SIMULATED_CARD', 'SIMULATED_BANK_TRANSFER', 'PAYPAL_SANDBOX'] 
 export function CheckoutView() {
   const t = useTranslations('checkout');
   const tc = useTranslations('cart');
+  const tm = useTranslations('mkt');
   const { locale } = useLocale();
   const { me, call } = useAuth();
   const { currency } = useCurrency();
@@ -67,19 +71,21 @@ export function CheckoutView() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState('');
+  const [codes, setCodes] = useState<string[]>([]);
   const idem = useRef('');
 
   useEffect(() => {
     if (!/^[A-Z]{2}$/.test(addr.country ?? '')) return;
     call<Quote>(
-      `/checkout/quote?country=${addr.country}&shippingMethod=${method}&paymentCurrency=${payCurrency}`,
+      `/checkout/quote?country=${addr.country}&shippingMethod=${method}&paymentCurrency=${payCurrency}&vouchers=${encodeURIComponent(codes.join(','))}`,
     )
       .then((q) => {
         setQuote(q);
         setError(undefined);
       })
       .catch(setError);
-  }, [addr.country, method, payCurrency, call]);
+  }, [addr.country, method, payCurrency, codes, call]);
 
   const money = (m: number) => fmt(m, payCurrency, locale);
 
@@ -95,6 +101,8 @@ export function CheckoutView() {
         shippingMethod: method,
         paymentMethod: payMethod,
         paymentCurrency: payCurrency,
+        // refused codes are shown to the buyer and left out, so the total is the one on screen
+        voucherCodes: codes.filter((c) => quote?.sellers.some((s) => s.voucher?.code === c)),
       };
       const res = await call<{ payment: { id: string }; groupId: string }>('/checkout', {
         method: 'POST',
@@ -210,6 +218,14 @@ export function CheckoutView() {
                   <span>{tc('subtotal')}</span>
                   <span>{money(s.subtotalMinor)}</span>
                 </div>
+                {s.voucher ? (
+                  <div className="flex justify-between">
+                    <span>
+                      {tm('discount')} ({s.voucher.code})
+                    </span>
+                    <span>−{money(s.discountMinor)}</span>
+                  </div>
+                ) : null}
                 <div className="flex justify-between">
                   <span>
                     {t('shippingFee')} ({s.shipping.carrier},{' '}
@@ -218,6 +234,43 @@ export function CheckoutView() {
                   <span>{money(s.shippingMinor)}</span>
                 </div>
               </div>
+            ))}
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const c = code.trim().toUpperCase();
+                if (c && !codes.includes(c)) setCodes([...codes, c]);
+                setCode('');
+              }}
+            >
+              <Input
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder={tm('voucherCode')}
+                aria-label={tm('voucherCode')}
+                className="uppercase"
+              />
+              <Button type="submit" variant="outline" disabled={!code.trim()}>
+                {tm('apply')}
+              </Button>
+            </form>
+            {quote?.voucherIssues.map((v) => (
+              <p
+                key={v.code}
+                className="flex items-center justify-between text-xs text-destructive"
+              >
+                <span>
+                  {v.code}: {tm(`voucherIssues.${v.reason}`)}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`${tm('cancel')} ${v.code}`}
+                  onClick={() => setCodes(codes.filter((c) => c !== v.code))}
+                >
+                  ✕
+                </button>
+              </p>
             ))}
             {quote ? (
               <div className="flex justify-between text-lg font-semibold">

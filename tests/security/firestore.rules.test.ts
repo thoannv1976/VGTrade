@@ -97,6 +97,25 @@ describe('public catalogue', () => {
     await assertFails(setDoc(doc(alice(), 'anything/x'), { a: 1 }));
   });
 
+  it('marketing, CRM and moderation data is API-only', async () => {
+    for (const path of [
+      'vouchers/co1-SAVE10',
+      'voucherUsage/v1-alice',
+      'voucherRedemptions/chk1-co1',
+      'adCampaigns/ad1',
+      'adEvents/e1',
+      'adClicks/c1',
+      'adAttributions/a1',
+      'adConversions/o1-p1',
+      'leads/l1',
+      'leadActivities/a1',
+      'reports/r1',
+    ]) {
+      await assertFails(getDoc(doc(alice(), path)));
+      await assertFails(setDoc(doc(alice(), path), { a: 1 }));
+    }
+  });
+
   it('AI data (sessions, usage, AI buyers, request logs) is API-only', async () => {
     for (const path of ['aiSessions/s1', 'aiUsage/co1-2027-01', 'aiBuyers/ab1', 'aiRequests/r1']) {
       await assertFails(getDoc(doc(alice(), path)));

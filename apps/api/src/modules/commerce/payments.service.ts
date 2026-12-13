@@ -18,6 +18,12 @@ import { AuditService } from '../audit/audit.service.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { type SimulatorEvent, SimulatedPaymentProvider } from './payment-providers.js';
 
+export interface SettledPayment {
+  outcome: 'PAID' | 'FAILED';
+  groupId: string;
+  orderIds: string[];
+}
+
 export interface OrderDoc {
   number: string;
   groupId: string;
@@ -70,6 +76,12 @@ export class PaymentsService {
 
   private get db() {
     return this.firebase.firestore;
+  }
+
+  private readonly settledHooks: ((e: SettledPayment) => Promise<void>)[] = [];
+  /** Run after a payment is settled (once per payment): vouchers, ad attribution. */
+  onSettled(hook: (e: SettledPayment) => Promise<void>) {
+    this.settledHooks.push(hook);
   }
 
   /** Refuse anything that would move real money in this environment. */
@@ -241,7 +253,12 @@ export class PaymentsService {
             amountMinor: -o.settlement.platformFeeMinor,
           });
         }
-        return { paid: true as const, reservations: [] as string[] };
+        return {
+          paid: true as const,
+          reservations: [] as string[],
+          groupId: pay.groupId as string,
+          orderIds: pay.orderIds as string[],
+        };
       }
       tx.update(paymentRef, { status: 'FAILED', failedAt: serverNow() });
       for (const [i] of orders.entries()) {
@@ -254,6 +271,8 @@ export class PaymentsService {
       }
       return {
         failed: true as const,
+        groupId: pay.groupId as string,
+        orderIds: pay.orderIds as string[],
         reservations: orders.flatMap((s) => (s.get('reservationIds') as string[]) ?? []),
       };
     });
@@ -267,6 +286,17 @@ export class PaymentsService {
     if ('failed' in outcome)
       for (const r of outcome.reservations ?? [])
         await this.inventory.releaseHold(r, 'payment-provider');
+    if ('paid' in outcome || 'failed' in outcome) {
+      const e: SettledPayment = {
+        outcome: 'paid' in outcome ? 'PAID' : 'FAILED',
+        groupId: outcome.groupId!,
+        orderIds: outcome.orderIds!,
+      };
+      for (const hook of this.settledHooks)
+        await hook(e).catch((err: unknown) =>
+          this.logger.error(`payment hook failed for ${e.groupId}`, err as Error),
+        );
+    }
     if (!('duplicate' in outcome)) {
       await this.audit.log({
         actorUid: 'payment-provider',

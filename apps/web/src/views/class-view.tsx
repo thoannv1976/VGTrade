@@ -32,6 +32,7 @@ import {
   ScenariosPanel,
   SimulationPanel,
 } from './edu/class-panels';
+import { ReportsPanel } from './growth/platform-panels';
 import { ImportWizard } from './import-wizard';
 import { ProductReviewPanel } from './product-review-panel';
 import { MyTeamPanel, TeamsPanel } from './teams-panel';
@@ -68,6 +69,7 @@ export function ClassView() {
   const tc = useTranslations('common');
   const te = useTranslations('educ');
   const ta = useTranslations('ai');
+  const tm = useTranslations('mkt');
   const { me, memberships } = useAuth();
   const tab = useSearchParams().get('tab');
   const cls = useApi<ClassInfo>(`/classes/${classId}`);
@@ -103,7 +105,7 @@ export function ClassView() {
       </div>
       {canManage ? (
         <Tabs defaultValue={tab ?? 'members'}>
-          <TabsList className="h-auto flex-wrap">
+          <TabsList className="h-auto! flex-wrap justify-start [&>*]:flex-none [&>*]:h-8">
             <TabsTrigger value="members">{t('members')}</TabsTrigger>
             <TabsTrigger value="teams">{tt('tab')}</TabsTrigger>
             <TabsTrigger value="review">{tp('reviewTab')}</TabsTrigger>
@@ -114,6 +116,7 @@ export function ClassView() {
             <TabsTrigger value="scenarios">{te('scenarios')}</TabsTrigger>
             <TabsTrigger value="leaderboard">{te('leaderboard')}</TabsTrigger>
             <TabsTrigger value="aibuyers">{ta('buyers')}</TabsTrigger>
+            <TabsTrigger value="reports">{tm('reports')}</TabsTrigger>
             <TabsTrigger value="activity">{te('activity')}</TabsTrigger>
             <TabsTrigger value="import">{t('import')}</TabsTrigger>
             <TabsTrigger value="add">{t('addMember')}</TabsTrigger>
@@ -148,6 +151,9 @@ export function ClassView() {
           <TabsContent value="aibuyers">
             <AiBuyersPanel classId={classId} />
           </TabsContent>
+          <TabsContent value="reports">
+            <ReportsPanel classId={classId} />
+          </TabsContent>
           <TabsContent value="activity">
             <ActivityPanel classId={classId} />
           </TabsContent>
@@ -168,7 +174,7 @@ export function ClassView() {
             <RoleBadges roles={[...new Set(mine.flatMap((m) => m.roles))]} />
           </div>
           <Tabs defaultValue={tab ?? 'team'}>
-            <TabsList className="h-auto flex-wrap">
+            <TabsList className="h-auto! flex-wrap justify-start [&>*]:flex-none [&>*]:h-8">
               <TabsTrigger value="team">{tt('tab')}</TabsTrigger>
               <TabsTrigger value="assignments">{te('assignments')}</TabsTrigger>
               <TabsTrigger value="grades">{te('myGrades')}</TabsTrigger>

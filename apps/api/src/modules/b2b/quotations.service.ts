@@ -241,6 +241,7 @@ export class QuotationsService {
       scope: this.scope(q),
       details: { version: version.version, total: version.totalMinor, currency: version.currency },
     });
+    await this.changed(id);
     for (const hook of this.sentHooks) {
       // e.g. a simulated AI buyer answering – must never make the supplier's send fail
       await hook(id).catch((err: unknown) =>
@@ -255,6 +256,18 @@ export class QuotationsService {
   /** Register a callback run after a new version is sent (used by AI buyers). */
   onSent(hook: (quotationId: string) => Promise<void>) {
     this.sentHooks.push(hook);
+  }
+
+  private readonly changeHooks: ((quotationId: string) => Promise<void>)[] = [];
+  /** Register a callback run after every status change (CRM pipeline). */
+  onChanged(hook: (quotationId: string) => Promise<void>) {
+    this.changeHooks.push(hook);
+  }
+  private async changed(id: string) {
+    for (const hook of this.changeHooks)
+      await hook(id).catch((err: unknown) =>
+        this.logger.error(`quotation change hook failed for ${id}`, err as Error),
+      );
   }
 
   /** The buyer declines the quotation (status REJECTED) with a message. */
@@ -276,6 +289,7 @@ export class QuotationsService {
       title: `${q.number}: declined by the buyer`,
       link: `/seller/rfqs/${q.rfqId}?company=${q.companyId}`,
     });
+    await this.changed(id);
   }
 
   async withdraw(p: AuthenticatedPrincipal, id: string) {
@@ -286,6 +300,7 @@ export class QuotationsService {
       .collection('quotations')
       .doc(id)
       .update({ status: 'WITHDRAWN', updatedAt: serverNow() });
+    await this.changed(id);
     return this.get(p, id);
   }
 
@@ -390,6 +405,7 @@ export class QuotationsService {
       title: `${q.number}: buyer counter-offer`,
       link: `/seller/rfqs/${q.rfqId}?company=${q.companyId}`,
     });
+    await this.changed(id);
     return this.get(p, id);
   }
 
@@ -444,6 +460,7 @@ export class QuotationsService {
       scope: this.scope(q),
       details: { version, orderId: result.order.id },
     });
+    await this.changed(id);
     return { ...(await this.get(p, id)), ...result };
   }
 

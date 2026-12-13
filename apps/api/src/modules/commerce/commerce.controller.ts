@@ -94,8 +94,8 @@ export class OrdersController {
 
   @Get('checkout/quote')
   quote(@CurrentPrincipal() p: P, @Query() q: unknown) {
-    const { country, shippingMethod, paymentCurrency } = parse(ShippingQuoteSchema, q);
-    return this.orders.quote(p, country, shippingMethod, paymentCurrency);
+    const { country, shippingMethod, paymentCurrency, vouchers } = parse(ShippingQuoteSchema, q);
+    return this.orders.quote(p, country, shippingMethod, paymentCurrency, vouchers);
   }
 
   @Post('checkout')

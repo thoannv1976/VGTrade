@@ -50,6 +50,8 @@ export interface Order {
   proformaInvoiceId?: string;
   paymentId?: string;
   aiGenerated?: boolean;
+  discountMinor?: number;
+  voucher?: { code: string } | null;
   incoterm?: string;
   namedPlace?: string;
   paymentTerms?: string;
@@ -162,6 +164,7 @@ export function OrderDetail() {
   const tc = useTranslations('cart');
   const tb = useTranslations('b2b');
   const tai = useTranslations('ai');
+  const tm = useTranslations('mkt');
   const format = useFormatter();
   const { locale } = useLocale();
   const { call } = useAuth();
@@ -275,6 +278,14 @@ export function OrderDetail() {
                   <dt>{tc('subtotal')}</dt>
                   <dd>{money(o.subtotalMinor)}</dd>
                 </div>
+                {o.discountMinor ? (
+                  <div className="flex justify-between">
+                    <dt>
+                      {tm('discount')} ({o.voucher?.code})
+                    </dt>
+                    <dd>−{money(o.discountMinor)}</dd>
+                  </div>
+                ) : null}
                 <div className="flex justify-between">
                   <dt>
                     {o.type && o.type !== 'B2C' ? tb('extras') : `${t('shipping')} (${o.carrier})`}

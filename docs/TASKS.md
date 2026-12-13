@@ -76,6 +76,20 @@ chưa có kéo-thả tự do (dùng sắp xếp lên/xuống theo mẫu); video 
 **Hạn chế đã biết:** tìm kiếm toàn văn chưa có (GĐ 4); biến thể dùng chung kho theo SKU riêng nhưng giá vốn biến thể
 chỉ nhập qua API; chưa có upload ảnh hàng loạt.
 
+## GĐ 9 – Dashboard, marketing, CRM, quản trị sàn ✅
+
+- [x] Seller Dashboard (mục 17): doanh thu và đơn 30 ngày so với 30 ngày trước, 6 tháng (giờ VN), theo thị trường, sản phẩm bán chạy, RFQ; giá vốn và lợi nhuận gộp chỉ trả về cho người có `finance.read`; kho, marketing, CRM theo quyền tương ứng
+- [x] Một công thức kinh tế đơn hàng (`commerce/economics.ts`) dùng chung cho dashboard, CRM và bảng xếp hạng: sau voucher và hoàn tiền, giá vốn theo biến thể, dòng chưa có giá vốn tạm tính 60% và được đếm riêng; chi quảng cáo ảo trừ vào lợi nhuận trên bảng xếp hạng
+- [x] Voucher (mục 28): giảm % hoặc số tiền, đơn tối thiểu, giảm tối đa, giới hạn tổng lượt và lượt mỗi người, theo sản phẩm, thời hạn; server tính giảm giá và nêu lý do từ chối mã; lượt dùng trừ trong transaction, trả lại khi hủy checkout hoặc thanh toán thất bại
+- [x] Quảng cáo CPC (mục 28.1) bằng ngân sách ảo giảng viên cấp: giá thầu, ngân sách, từ khóa, thị trường, thời gian; luôn gắn nhãn "Quảng cáo", tách khỏi kết quả tìm kiếm; không hiện cho chính công ty; tối đa một lượt nhấp tính tiền mỗi người xem/chiến dịch/ngày; quy gán lượt nhấp cuối 7 ngày; CTR, CPC, ROAS
+- [x] CRM (mục 29): phễu Lead → Qualified → Quotation → Negotiation → Won/Lost tự cập nhật theo RFQ và báo giá thật (không tự đánh dấu Won); khách nhập tay, phân công, lịch chăm sóc, nhật ký trao đổi, chấm điểm, tỷ lệ chuyển đổi, dự báo doanh thu kèm giả định; danh sách khách đã mua không lộ thông tin liên hệ
+- [x] Quản trị sàn (mục 40–41): tổng quan (GMV mô phỏng tách GMV thật), hàng đợi báo cáo tin nhắn/sản phẩm cho kiểm duyệt viên và giảng viên của lớp, gỡ tin nhắn (giữ bản gốc làm bằng chứng), chặn hội thoại, đình chỉ sản phẩm, đình chỉ/khôi phục công ty (ẩn và trả lại đúng sản phẩm), nhật ký
+- [x] Test: 18 test tích hợp (gồm hai người tranh lượt voucher cuối) + 7 unit test; test Security Rules cho dữ liệu mới
+
+**Hạn chế đã biết:** nhắc lịch chăm sóc chỉ hiển thị "quá hạn", chưa gửi tự động (cần Cloud Scheduler – GĐ 10);
+doanh thu quy gán quảng cáo không trừ hoàn tiền về sau; Flash Sale, bundle, email marketing, affiliate, KYB,
+đối soát và CMS (các mục còn lại của 28 và 40) chưa làm.
+
 ## GĐ 8 – AI: trợ lý kinh doanh, khách hàng AI, nội dung & dịch ✅
 
 - [x] Lớp `AiProvider`: Gemini (`generateContent`, khóa trong header, dữ liệu gửi dưới dạng khối ngữ cảnh tách biệt) và bộ giả lập offline xác định (mặc định – dev/test không cần khóa, không tốn phí); `AI_PROVIDER=gemini` bắt buộc có `GEMINI_API_KEY`
@@ -160,7 +174,6 @@ Sàn chưa SEO công khai vì chế độ TRAINING không công khai trên Inter
 
 ## GĐ 3 → GĐ 10
 
-- [ ] GĐ 9 – Dashboard, voucher/quảng cáo ảo, CRM cơ bản, Platform Admin
 - [ ] GĐ 10 – Cloud Run, Secret Manager, WIF deploy, seed demo, backup, test tải, rollback (T20, T24, T25)
 
 ## Ánh xạ kiểm thử nghiệm thu (T01–T25)

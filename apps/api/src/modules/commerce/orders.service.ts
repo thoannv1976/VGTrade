@@ -17,6 +17,7 @@ import { FxService } from '../marketplace/fx.service.js';
 import { CartService, type PricedLine } from './cart.service.js';
 import { type OrderDoc, PaymentsService, timeline } from './payments.service.js';
 import { SimulationService } from '../edu/simulation.service.js';
+import { VouchersService } from '../marketing/vouchers.service.js';
 import { shippingQuote } from './shipping.js';
 
 const SHIPMENT_FLOW = ['IN_TRANSIT', 'CUSTOMS_CLEARANCE', 'DELIVERED'] as const;
@@ -42,6 +43,7 @@ export class OrdersService {
     private readonly authz: AuthorizationService,
     private readonly audit: AuditService,
     private readonly simulation: SimulationService,
+    private readonly vouchers: VouchersService,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
@@ -65,16 +67,27 @@ export class OrdersService {
     country: string,
     method: 'EXPRESS' | 'STANDARD',
     currency: string,
+    voucherCodes: string[] = [],
   ) {
     const lines = await this.cart.price(p, await this.cart.rawItems(p.uid), country);
-    return this.build(lines, country, method, currency);
+    const { vouchers: _v, ...plan } = await this.build(
+      p.uid,
+      lines,
+      country,
+      method,
+      currency,
+      voucherCodes,
+    );
+    return plan;
   }
 
   private async build(
+    uid: string,
     lines: PricedLine[],
     country: string,
     method: 'EXPRESS' | 'STANDARD',
     currency: string,
+    voucherCodes: string[],
   ) {
     const fx = await this.fx.current();
     const conv = (m: number, from: string, to: string) => {
@@ -86,6 +99,13 @@ export class OrdersService {
     for (const l of lines) groups.set(l.companyId, [...(groups.get(l.companyId) ?? []), l]);
     // class scenarios (e.g. "freight costs increase") apply only to sellers of that class (T16)
     const effects = await this.simulation.effectsFor([...groups.keys()]);
+    const { applied, issues: voucherIssues } = await this.vouchers.apply(
+      uid,
+      voucherCodes,
+      groups,
+      conv,
+      currency,
+    );
     const sellers = [...groups.entries()].map(([companyId, ls]) => {
       const base = shippingQuote(
         method,
@@ -107,26 +127,36 @@ export class OrdersService {
         (s, l) => s + conv(l.lineTotalMinor, l.quoteCurrency, 'USD'),
         0,
       );
+      const voucher = applied.get(companyId) ?? null;
+      const discount = voucher?.discountMinor ?? 0;
+      const netSettlement = settlementSubtotal - (voucher?.discountUsdMinor ?? 0);
       return {
         companyId,
         lines: ls,
         shipping: ship,
         subtotalMinor: subtotal,
+        voucher: voucher ? { code: voucher.code, discountMinor: discount } : null,
+        discountMinor: discount,
         shippingMinor: shipping,
         dutiesMinor: 0,
-        totalMinor: subtotal + shipping,
+        totalMinor: subtotal - discount + shipping,
+        // settlement.subtotalMinor is what the seller really earns on goods (after the voucher)
         settlement: {
           currency: 'USD',
-          subtotalMinor: settlementSubtotal,
+          grossSubtotalMinor: settlementSubtotal,
+          discountMinor: voucher?.discountUsdMinor ?? 0,
+          subtotalMinor: netSettlement,
           shippingMinor: ship.usdMinor,
-          totalMinor: settlementSubtotal + ship.usdMinor,
-          platformFeeMinor: Math.round((settlementSubtotal * this.env.PLATFORM_FEE_BPS) / 10_000),
+          totalMinor: netSettlement + ship.usdMinor,
+          platformFeeMinor: Math.round((netSettlement * this.env.PLATFORM_FEE_BPS) / 10_000),
         },
       };
     });
     return {
       currency,
       sellers,
+      vouchers: applied,
+      voucherIssues,
       totalMinor: sellers.reduce((s, x) => s + x.totalMinor, 0),
       issues: lines
         .filter((l) => l.issues.length)
@@ -154,13 +184,18 @@ export class OrdersService {
     if (!items.length) throw Invalid('Your cart is empty');
     const lines = await this.cart.price(p, items, input.address.country);
     const plan = await this.build(
+      p.uid,
       lines,
       input.address.country,
       input.shippingMethod,
       input.paymentCurrency,
+      input.voucherCodes,
     );
     if (plan.issues.length)
       throw Invalid('Some cart lines cannot be ordered', { issues: plan.issues });
+    // never charge a different total than the buyer expects because a code silently stopped working
+    if (plan.voucherIssues.length)
+      throw Invalid('A voucher cannot be applied', { voucherIssues: plan.voucherIssues });
 
     const groupId = newId('chk');
     // hold stock line by line; undo everything if one line fails (no overselling – T09)
@@ -178,6 +213,7 @@ export class OrdersService {
           });
         }
       }
+      await this.vouchers.redeem(p.uid, groupId, plan.vouchers);
     } catch (err) {
       for (const h of holds) await this.inventory.releaseHold(h.reservationId, p.uid);
       throw err;
@@ -219,6 +255,8 @@ export class OrdersService {
         })),
         paymentCurrency: input.paymentCurrency,
         subtotalMinor: s.subtotalMinor,
+        voucher: s.voucher,
+        discountMinor: s.discountMinor,
         shippingMinor: s.shippingMinor,
         dutiesMinor: s.dutiesMinor,
         totalMinor: s.totalMinor,
@@ -317,6 +355,7 @@ export class OrdersService {
         await this.inventory.releaseHold(r, p.uid);
     }
     await this.db.collection('orderGroups').doc(groupId).update({ status: 'CANCELLED' });
+    await this.vouchers.release(groupId);
     return this.group(p, groupId);
   }
 

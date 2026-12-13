@@ -861,3 +861,27 @@ export const AI_BUYER_TEMPLATES: readonly {
     certifications: [],
   },
 ];
+
+// ---------- marketing, CRM, administration (phase 9) ----------
+export const CRM_STAGES = ['LEAD', 'QUALIFIED', 'QUOTATION', 'NEGOTIATION', 'WON', 'LOST'] as const;
+export type CrmStage = (typeof CRM_STAGES)[number];
+/** Win probability per stage (percent) used for the revenue forecast – an assumption, not data. */
+export const CRM_STAGE_PROBABILITY: Readonly<Record<CrmStage, number>> = {
+  LEAD: 10,
+  QUALIFIED: 25,
+  QUOTATION: 50,
+  NEGOTIATION: 70,
+  WON: 100,
+  LOST: 0,
+};
+export const CUSTOMER_TYPES = [
+  'INDIVIDUAL',
+  'IMPORTER',
+  'DISTRIBUTOR',
+  'AGENT',
+  'RETAILER',
+  'OTHER',
+] as const;
+export type CustomerType = (typeof CUSTOMER_TYPES)[number];
+/** Last-click attribution window for sponsored products. */
+export const AD_ATTRIBUTION_DAYS = 7;

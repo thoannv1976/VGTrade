@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { convertViaBase } from '@vgtrade/shared-utils';
 import {
   DEFAULT_LEADERBOARD_WEIGHTS,
   LEADERBOARD_CRITERIA,
@@ -12,6 +11,7 @@ import { Conflict, Forbidden, Invalid, NotFound } from '../../common/errors.js';
 import { chunk, newId, serverNow, withId } from '../../common/firestore.js';
 import { AuditService } from '../audit/audit.service.js';
 import { NotificationsService } from '../b2b/notifications.service.js';
+import { orderEconomics, type ProductCost } from '../commerce/economics.js';
 import { EduAccess } from './edu-access.js';
 
 export interface SimulationConfig extends SimulationConfigInput {
@@ -372,7 +372,8 @@ export class SimulationService {
         : Promise.resolve([]),
     ]);
     const effects = await this.effectsFor(companies.map((c) => c.id));
-    const costOf = new Map(costs.docs.map((d) => [d.id, d.data()]));
+    const costOf = new Map(costs.docs.map((d) => [d.id, d.data() as ProductCost]));
+    const ads = await db.collection('adCampaigns').where('classId', '==', classId).get();
     const m: Record<string, Record<string, number>> = {};
     const bump = (id: string, k: string, v: number) => {
       m[id] ??= {};
@@ -385,45 +386,22 @@ export class SimulationService {
         if (o.cancelledBy === 'SELLER') bump(id, 'sellerCancellations', 1);
         continue;
       }
-      if (!['PAID', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(o.paymentStatus as string)) continue;
-      const total = (o.totalMinor as number) || 1;
-      const keep = 1 - Math.min(1, ((o.refundedMinor as number) ?? 0) / total);
-      const st = o.settlement as { subtotalMinor: number; platformFeeMinor: number };
-      const revenue = Math.round(st.subtotalMinor * keep);
-      const rates = (o.fx as { rates: Record<string, number> }).rates;
-      let cogs = 0;
-      for (const it of o.items as {
-        productId: string | null;
-        quantity: number;
-        quoteCurrency: string;
-        lineTotalMinor: number;
-      }[]) {
-        const c = it.productId ? costOf.get(it.productId) : undefined;
-        const line = c
-          ? convertViaBase(
-              (c.costPriceMinor as number) * it.quantity,
-              c.currency as string,
-              'USD',
-              rates,
-            )
-          : null;
-        // no cost price recorded → estimate 60% of the line value (marked as an estimate in metrics)
-        cogs +=
-          line ??
-          Math.round(
-            (convertViaBase(it.lineTotalMinor, it.quoteCurrency, 'USD', rates) ?? 0) * 0.6,
-          );
-        if (!c) bump(id, 'estimatedCostLines', 1);
-      }
-      cogs = Math.round(cogs * keep * (1 + (effects.get(id)?.materialCostPct ?? 0) / 100));
-      bump(id, 'revenueUsdMinor', revenue);
-      bump(id, 'profitUsdMinor', revenue - cogs - Math.round(st.platformFeeMinor * keep));
+      const e = orderEconomics(o, costOf, effects.get(id)?.materialCostPct ?? 0);
+      if (!e) continue;
+      if (e.estimatedLines) bump(id, 'estimatedCostLines', e.estimatedLines);
+      bump(id, 'revenueUsdMinor', e.revenue);
+      bump(id, 'profitUsdMinor', e.revenue - e.cogs - e.platformFee);
       bump(id, 'paidOrders', 1);
       if (
         ['SHIPPED', 'DELIVERED', 'COMPLETED'].includes(o.status as string) ||
         o.shippingStatus === 'DELIVERED'
       )
         bump(id, 'fulfilledOrders', 1);
+    }
+    // virtual advertising spend reduces profit
+    for (const d of ads.docs) {
+      bump(d.get('companyId') as string, 'adSpendUsdMinor', d.get('spentMinor') as number);
+      bump(d.get('companyId') as string, 'profitUsdMinor', -(d.get('spentMinor') as number));
     }
     for (const d of products.docs) {
       const x = d.data();

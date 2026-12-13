@@ -723,6 +723,75 @@ try {
     quantity: 3000,
   });
 
+  // 15. phase 9: voucher, sponsored product, cost prices, a CRM lead and a purchase that came from the ad
+  const now = Date.now();
+  const period = {
+    startsAt: new Date(now - 86_400_000).toISOString(),
+    endsAt: new Date(now + 60 * 86_400_000).toISOString(),
+  };
+  await call(mtfCeo, 'POST', `/companies/${mtf}/vouchers`, {
+    code: 'MANGO10',
+    type: 'PERCENT',
+    percent: 10,
+    maxDiscountMinor: 2000,
+    usageLimit: 100,
+    perBuyerLimit: 3,
+    ...period,
+  });
+  const mango = found.items[0]!.id;
+  await call(mtfCeo, 'PUT', `/products/${mango}/cost`, { costPriceMinor: 260 });
+  await call(mtfCeo, 'POST', `/companies/${mtf}/ad-campaigns`, {
+    name: 'Soft dried mango – US & Singapore',
+    productIds: [mango],
+    keywords: ['dried mango', 'healthy snack'],
+    markets: [],
+    bidMinor: 45,
+    budgetMinor: 60_000,
+    ...period,
+  });
+  await call(mtfCeo, 'POST', `/companies/${mtf}/crm/leads`, {
+    name: 'Trade fair contact – Singapore',
+    organisation: 'Orchid Deli Pte (simulated)',
+    type: 'RETAILER',
+    country: 'SG',
+    interest: 'Dried mango, 20 stores',
+    valueUsdMinor: 350_000,
+    nextFollowUpAt: new Date(now + 5 * 86_400_000).toISOString().slice(0, 10),
+  });
+  const shopper = await account('shopper@example.test', 'Demo Singapore Shopper', 'Buyer (B2C)');
+  const ads = await call<{ items: { token: string; product: { id: string } }[] }>(
+    shopper,
+    'GET',
+    '/public/sponsored?q=mango',
+  );
+  await call(shopper, 'POST', `/public/sponsored/${ads.items[0]!.token}/click`);
+  await call(shopper, 'POST', '/cart/items', { productId: mango, quantity: 30 });
+  const buy = await fetch(`${base}/checkout`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${shopper}`,
+      'idempotency-key': 'seed-checkout-0002',
+    },
+    body: JSON.stringify({
+      address: {
+        fullName: 'Demo Shopper',
+        line1: '10 Orchard Road',
+        city: 'Singapore',
+        postalCode: '238841',
+        country: 'SG',
+        phone: '+65 6555 0100',
+        email: 'shopper@example.test',
+      },
+      paymentMethod: 'SIMULATED_CARD',
+      paymentCurrency: 'USD',
+      voucherCodes: ['MANGO10'],
+    }),
+  });
+  if (!buy.ok) throw new Error(`seed checkout 2 failed: ${buy.status} ${await buy.text()}`);
+  const bought = (await buy.json()) as { payment: { id: string } };
+  await call(shopper, 'POST', `/payments/${bought.payment.id}/simulate`, { outcome: 'SUCCESS' });
+
   const file = resolve(process.cwd(), '../../demo-accounts.local.txt');
   writeFileSync(
     file,
@@ -731,6 +800,7 @@ try {
       `# Class ${code} (${cls.id}) – import: ${JSON.stringify(commit.summary)} – teams: ${formed.teamsCreated}`,
       '# Vietnam Global Coffee (student001–005) has submitted its plan and product VGC-DRIP-001 – sign in as the lecturer to approve both.',
       '# Education demo: 15-week plan (weeks 1–3 published), simulation config, an active freight scenario, Mekong Tropical Foods week 1 graded & published.',
+      '# Growth demo: voucher MANGO10, a sponsored mango campaign with one sale, and a CRM lead at Mekong Tropical Foods.',
       '# AI demo: 4 simulated AI buyers in the class; the US distributor has sent an RFQ to Mekong Tropical Foods (quote it to see the AI negotiate).',
       '# B2B demo: buyer@example.test has an RFQ quoted by Mekong Tropical Foods (student006, CEO) with a pending counter-offer and a chat.',
       '# Other imported students (student004…030) activate via /activate (emails appear in the Auth emulator).',
